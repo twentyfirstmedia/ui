@@ -7,3 +7,6 @@ Before and after of a change, exactly as it will run: DNS records, zone and clou
 - `diff`: `{before, after, context}` adds a line diff below (`-`, `+`, ` `), folding long unchanged runs into "… 12 unchanged lines". `LineDiff` and `diffLines()` work on their own too.
 - `warnings`: your own words, shown as warnings.
 - Narrow (under 480px) each row stacks: field, then before and after with their labels.
+
+- `label` names the table (default the `title` when it is a string); `id` on a field is rendered
+  as `data-field` on its row, for your app and tests.

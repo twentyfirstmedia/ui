@@ -14,3 +14,27 @@ Props: `title` (the action as one sentence), `text` (why), children (the payload
 - `screen` fills its container (a deep link on a phone): the content scrolls and A–D stay at the bottom, full width, in thumb reach. On touch screens every answer is at least 48px tall.
 - After a decision the card collapses to one line: letter, who, when (and the change or instruction).
 - Every built-in text comes from `UIProvider messages`; the A–D wording can also be changed through `options`.
+
+## Answers of your own
+
+- `options[].sub`: what the answer does, a second line in its button ("Runs exactly this").
+- `options[].choices`: variants to pick from (B: "send tomorrow 9:00", "send without the
+  attachment"), shown as radios when the answer opens; once one is picked the text is optional.
+  `onDecide(key, text, { choice })` gets the pick, and the record shows it.
+- `options[].onSelect`: the answer opens your own editor instead of the inline field (an agent's
+  mail draft opens the composer); nothing is decided until you call `onDecide` or set `decision`.
+- `label` names the card on its own ("Approval needed: send this mail"), so the title can say
+  what it does.
+
+```tsx
+<ApprovalCard title="Send the reply to Ida" label="Approval needed: send the reply"
+  onDecide={(key, text, extra) => decide(key, text, extra?.choice)}
+  options={[
+    { key: "A", label: "Yes, as shown", sub: "Sends exactly this" },
+    { key: "B", label: "Yes, with a change", input: "Anything else?", choices: ["Send tomorrow at 9:00", "Send without the attachment"] },
+    { key: "C", label: "No, discard" },
+    { key: "D", label: "Different instruction", input: "What instead?" },
+  ]}>
+  <MessagePreview … />
+</ApprovalCard>
+```

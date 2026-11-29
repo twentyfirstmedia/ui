@@ -8,10 +8,12 @@ import * as React from "react";
 import { Icon } from "../Icon.js";
 import { cx } from "../cx.js";
 import { useFormat, useStrings, useUI } from "../context.js";
+import { formatDate as formatLocal, fromZoned, toZoned } from "../format.js";
 import { CALENDAR_STRINGS } from "../strings.js";
 import { useControlled, useId, useOutside, useWidth } from "../hooks.js";
 import { Avatar, Badge, Button, IconButton } from "./foundation.js";
 import { Segmented } from "./forms.js";
+import { SelectMenu } from "./select-menu.js";
 import { Drawer } from "./workspace.js";
 import type {
   CalendarDef,
@@ -121,8 +123,23 @@ const overlapsDay = (p: Placed, day: Date) => {
 };
 
 /* ── Shared pieces ── */
+/**
+ * Dates inside the calendar are wall clocks of the provider's time zone (see `toZoned`), so they
+ * are formatted as they are, without converting again.
+ */
+function useWallFormat() {
+  const { locale, timeZone } = useFormat();
+  return React.useMemo(
+    () => ({
+      timeZone,
+      formatDate: (d: Date | string | number, o?: Intl.DateTimeFormatOptions) =>
+        formatLocal(d, o, locale),
+    }),
+    [locale, timeZone],
+  );
+}
 function useTimeText() {
-  const { formatDate } = useFormat();
+  const { formatDate } = useWallFormat();
   const t = useStrings(CALENDAR_STRINGS);
   const time = (d: Date) => formatDate(d, { hour: "numeric", minute: "2-digit" });
   const day = (d: Date) => formatDate(d, { weekday: "short", day: "numeric", month: "short" });
@@ -285,8 +302,11 @@ const SNAP = 15;
 
 export function CalendarView(p: CalendarViewProps) {
   const t = useStrings(CALENDAR_STRINGS);
-  const { formatDate } = useFormat();
+  const { formatDate, timeZone: tz } = useWallFormat();
   const { locale } = useUI();
+  // every moment is turned into the zone's wall clock on the way in and back on the way out
+  const zoned = (v: Date | string | number) => toZoned(toDate(v), tz);
+  const real = (d: Date) => fromZoned(d, tz);
   const tt = useTimeText();
   const uid = useId("calv");
   const first = p.weekStartsOn ?? 1;
@@ -295,12 +315,13 @@ export function CalendarView(p: CalendarViewProps) {
     p.defaultView || "week",
     p.onViewChange,
   );
-  const [rawDate, setDate] = useControlled<Date>(
+  const [rawDate, setRawDate] = useControlled<Date>(
     p.date,
     p.defaultDate || (p.now !== undefined ? toDate(p.now) : new Date()),
     p.onDateChange,
   );
-  const date = toDate(rawDate);
+  const date = zoned(rawDate);
+  const setDate = (d: Date) => setRawDate(real(d));
   const [hidden, setHidden] = useControlled<string[]>(
     p.hidden,
     p.defaultHidden || [],
@@ -329,7 +350,7 @@ export function CalendarView(p: CalendarViewProps) {
     const id = setInterval(() => setTick(new Date()), 60000);
     return () => clearInterval(id);
   }, [p.now]);
-  const now = tick;
+  const now = zoned(tick);
 
   // report the visible range
   const startKey = range.start.getTime(),
@@ -337,8 +358,12 @@ export function CalendarView(p: CalendarViewProps) {
   const onRange = React.useRef(p.onRangeChange);
   onRange.current = p.onRangeChange;
   React.useEffect(() => {
-    onRange.current?.({ start: new Date(startKey), end: new Date(endKey), view });
-  }, [startKey, endKey, view]);
+    onRange.current?.({
+      start: fromZoned(new Date(startKey), tz),
+      end: fromZoned(new Date(endKey), tz),
+      view,
+    });
+  }, [startKey, endKey, view, tz]);
 
   const cals = p.calendars || [];
   const calById = new Map(cals.map((c) => [c.id, c]));
@@ -348,8 +373,8 @@ export function CalendarView(p: CalendarViewProps) {
       const calendar = ev.calendar ? calById.get(ev.calendar) : undefined;
       return {
         ev,
-        start: toDate(ev.start),
-        end: toDate(ev.end),
+        start: zoned(ev.start),
+        end: zoned(ev.end),
         tint: ev.tint || calendar?.tint || "sky",
         readOnly: !!calendar?.readOnly || !!ev.readOnly,
         calendar,
@@ -455,8 +480,8 @@ export function CalendarView(p: CalendarViewProps) {
   const createAt = (day: Date, a: number, b: number) => {
     const s = startOfDay(day);
     p.onCreate?.({
-      start: new Date(s.getTime() + a * 60000),
-      end: new Date(s.getTime() + b * 60000),
+      start: real(new Date(s.getTime() + a * 60000)),
+      end: real(new Date(s.getTime() + b * 60000)),
       allDay: false,
     });
   };
@@ -905,10 +930,16 @@ export function CalendarView(p: CalendarViewProps) {
 /* ── EventInvite ── */
 export function EventInvite(p: EventInviteProps) {
   const t = useStrings(CALENDAR_STRINGS);
-  const { formatDate } = useFormat();
+  const { formatDate, timeZone } = useWallFormat();
   const tt = useTimeText();
-  const start = toDate(p.start),
-    end = toDate(p.end);
+  const start = toZoned(toDate(p.start), timeZone),
+    end = toZoned(toDate(p.end), timeZone);
+  const writable = (p.calendars || []).filter((c) => !c.readOnly);
+  const [calendarId, setCalendarId] = useControlled<string | undefined>(
+    p.calendarId,
+    p.defaultCalendarId ?? writable[0]?.id,
+    p.onCalendarChange as ((id: string | undefined) => void) | undefined,
+  );
   const [response, setResponse] = useControlled<CalendarRsvp | null>(
     p.response,
     p.defaultResponse ?? null,
@@ -955,6 +986,7 @@ export function EventInvite(p: EventInviteProps) {
           <Icon name="clock" size={16} />
           <span>{tt.span(start, end, p.allDay)}</span>
         </div>
+        {p.note != null && <p className="tf-invite-hint">{p.note}</p>}
         {p.location && (
           <div className="tf-calv-fact">
             <Icon name="pin" size={16} />
@@ -991,7 +1023,7 @@ export function EventInvite(p: EventInviteProps) {
                 <span className="tf-calv-atime">
                   {o.allDay
                     ? t.calAllDay
-                    : `${tt.time(toDate(o.start))} – ${tt.time(toDate(o.end))}`}
+                    : `${tt.time(toZoned(toDate(o.start), timeZone))} – ${tt.time(toZoned(toDate(o.end), timeZone))}`}
                 </span>
                 <span className="tf-invite-other-title">{o.title}</span>
               </div>
@@ -1027,15 +1059,28 @@ export function EventInvite(p: EventInviteProps) {
                     {t.calInYourCalendar}
                   </span>
                 ) : (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon="calendar"
-                    disabled={p.busy}
-                    onClick={p.onAddToCalendar}
-                  >
-                    {t.calAddToCalendar}
-                  </Button>
+                  <>
+                    {writable.length > 1 && (
+                      <SelectMenu
+                        size="sm"
+                        className="tf-invite-calendar"
+                        label={t.calPickCalendar}
+                        hideLabel
+                        value={calendarId ?? ""}
+                        onChange={(v) => setCalendarId(v)}
+                        options={writable.map((c) => ({ value: c.id, label: c.label }))}
+                      />
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon="calendar"
+                      disabled={p.busy}
+                      onClick={p.onAddToCalendar}
+                    >
+                      {t.calAddToCalendar}
+                    </Button>
+                  </>
                 ))}
           </div>
         )}

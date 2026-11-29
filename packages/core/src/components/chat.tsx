@@ -542,6 +542,7 @@ function MessageAttachments(p: { items: ChatAttachment[] }) {
 
 export function ChatMessage(p: ChatMessageProps) {
   const t = useStrings(CHAT_STRINGS);
+  const Link = useLinkAs(p.linkAs);
   const me = p.role === "user",
     [copied, setCopied] = React.useState(false);
   const [editing, setEditing] = useControlled(p.editing, false, p.onEditingChange);
@@ -568,6 +569,7 @@ export function ChatMessage(p: ChatMessageProps) {
       style={p.style}
       className={cx("tf-msg", me ? "me" : "ai", editing && "editing", p.className)}
       data-message-id={p.id}
+      id={p.domId}
     >
       {me ? (
         <Avatar name={p.name || t.you} size={32} />
@@ -575,11 +577,30 @@ export function ChatMessage(p: ChatMessageProps) {
         <AgentMark tint={p.tint} live={p.streaming} />
       )}
       <div className="tf-msg-col">
-        {(p.name || p.time) && (
+        {(p.name || p.time || p.traceHref || p.onTrace) && (
           <div className="tf-msg-meta">
             <b>{p.name}</b>
+            {p.authorRole && <span className="tf-msg-role">{p.authorRole}</span>}
             {p.time && <span>{p.time}</span>}
             {p.model && <span className="tf-msg-model">{p.model}</span>}
+            {(p.traceHref || p.onTrace) && (
+              <Link
+                className="tf-tool-trace tf-msg-trace"
+                href={p.traceHref || "#"}
+                aria-label={t.openMessageTrace(p.name)}
+                onClick={
+                  p.onTrace
+                    ? (e: React.MouseEvent) => {
+                        e.preventDefault();
+                        p.onTrace?.();
+                      }
+                    : undefined
+                }
+              >
+                {p.traceLabel || t.trace}
+                <Icon name="arrowUpRight" size={12} />
+              </Link>
+            )}
           </div>
         )}
         {p.before}
@@ -1122,6 +1143,9 @@ export function Composer(p: ComposerProps) {
   } | null>(null);
   const [, tick] = React.useState(0);
   const [micError, setMicError] = React.useState<string | null>(null);
+  const [sending, setSending] = React.useState(false);
+  // the app records (`onVoiceStart`/`onVoiceEnd`) or the kit does (`onVoiceMessage`)
+  const voice = !!(p.onVoiceMessage || p.onVoiceStart);
   const recorder = React.useRef<{
     mr?: MediaRecorder;
     stream?: MediaStream;
@@ -1193,13 +1217,29 @@ export function Composer(p: ComposerProps) {
   const cur = Math.min(active, Math.max(flat.length - 1, 0));
 
   function send() {
-    if (p.busy || rec) return;
+    if (p.busy || rec || sending) return;
     if (!value.trim() && !files.length) return;
-    p.onSend?.(value, files, { mentions, dictated: dictated.current });
-    dictated.current = false;
-    lastTyping.current = 0;
-    setClosedAt(null);
-    setText("", []);
+    const out = p.onSend?.(value, files, { mentions, dictated: dictated.current });
+    const done = () => {
+      dictated.current = false;
+      lastTyping.current = 0;
+      setClosedAt(null);
+      setText("", []);
+    };
+    // `false` keeps the text; a promise keeps it until it settles (and on `false` or a rejection)
+    if (out === false) return;
+    if (out && typeof (out as Promise<unknown>).then === "function") {
+      setSending(true);
+      (out as Promise<unknown>).then(
+        (r) => {
+          setSending(false);
+          if (r !== false) done();
+        },
+        () => setSending(false),
+      );
+      return;
+    }
+    done();
   }
   function pickCommand(c: ComposerCommand) {
     setText("", []);
@@ -1251,6 +1291,19 @@ export function Composer(p: ComposerProps) {
   /* ── voice messages: hold the microphone ── */
   async function startRecording(keyboard: boolean) {
     setMicError(null);
+    if (p.onVoiceStart) {
+      const started = Date.now();
+      recorder.current = { chunks: [], cancel: false, started };
+      setRec({ started, cancel: false, keyboard });
+      try {
+        await p.onVoiceStart();
+      } catch {
+        recorder.current = null;
+        setRec(null);
+        setMicError(t.micUnavailable);
+      }
+      return;
+    }
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia ||
@@ -1296,18 +1349,22 @@ export function Composer(p: ComposerProps) {
     setRec(null);
     if (!r) return;
     r.cancel = cancel;
+    if (p.onVoiceStart) {
+      p.onVoiceEnd?.(cancel);
+      return;
+    }
     if (r.mr && r.mr.state !== "inactive") r.mr.stop();
     else r.stream?.getTracks().forEach((x) => x.stop());
   }
   React.useEffect(() => () => stopRecording(true), []);
 
-  const micShown = !!(p.onDictate || p.onVoiceMessage);
+  const micShown = !!(p.onDictate || voice);
   const listening = !!p.dictation?.active;
   const micLabel = rec
     ? t.sendVoice
     : listening
       ? t.stopDictating
-      : p.onDictate && p.onVoiceMessage
+      : p.onDictate && voice
         ? t.dictateOrHold
         : p.onDictate
           ? t.dictate
@@ -1525,6 +1582,8 @@ export function Composer(p: ComposerProps) {
             aria-activedescendant={flat.length ? optId(cur) : undefined}
             value={value}
             disabled={p.disabled}
+            readOnly={(listening && !!p.dictation?.lockField) || sending}
+            aria-busy={sending || undefined}
             onScroll={(e) => {
               if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop;
             }}
@@ -1690,7 +1749,7 @@ export function Composer(p: ComposerProps) {
             aria-pressed={p.onDictate && !rec ? listening : undefined}
             disabled={p.disabled}
             onPointerDown={(e) => {
-              if (e.button !== 0 || listening || !p.onVoiceMessage || rec) return;
+              if (e.button !== 0 || listening || !voice || rec) return;
               e.currentTarget.setPointerCapture?.(e.pointerId);
               hold.current = {
                 x: e.clientX,
@@ -1715,7 +1774,7 @@ export function Composer(p: ComposerProps) {
                 p.onDictate?.();
                 if (!p.onDictate) void startRecording(true);
               } else if (rec && !rec.keyboard) stopRecording(rec.cancel);
-              else if (!p.onVoiceMessage || listening) {
+              else if (!voice || listening) {
                 if (p.onDictate) p.onDictate();
               } else if (rec) stopRecording(false);
             }}
@@ -1745,7 +1804,7 @@ export function Composer(p: ComposerProps) {
               type="button"
               className="tf-send"
               aria-label={t.send}
-              disabled={!value.trim() && !files.length}
+              disabled={(!value.trim() && !files.length) || sending}
               onClick={send}
             >
               <Icon name="arrowUp" size={16} />

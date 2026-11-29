@@ -9,3 +9,7 @@ A full calendar: day, week, month and agenda, for several calendars at once.
 - **Phones**: under 640 px a week or month shows as a list of days (the agenda).
 - **Controlled**: `view`, `date`, `selected`, `hidden`; `onRangeChange` reports the visible range (also on mount) so you can load its events.
 - Weekday and month names, times and ranges come from `Intl` in the provider's locale; `weekStartsOn={0}` starts weeks on Sunday.
+
+- Inside `UIProvider timeZone` the calendar shows its days and hours in that zone, wherever the
+  browser is: events are placed by the zone's wall clock, "now" and "today" are the zone's, and
+  `onCreate`, `onRangeChange` and `onDateChange` hand back real moments.

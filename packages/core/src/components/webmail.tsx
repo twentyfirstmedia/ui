@@ -8,6 +8,8 @@ import * as React from "react";
 import { Icon } from "../Icon.js";
 import { cx } from "../cx.js";
 import { useFormat, useLinkAs, useStrings } from "../context.js";
+import { formatDate as formatLocal, fromZoned, toZoned } from "../format.js";
+import { MoreMenu } from "./mail.js";
 import { WEBMAIL_STRINGS } from "../strings.js";
 import { useControlled, useId } from "../hooks.js";
 import { toast } from "../toast-store.js";
@@ -409,7 +411,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d
 
 export function MailComposer(p: MailComposerProps) {
   const t = useStrings(WEBMAIL_STRINGS);
-  const { formatDate } = useFormat();
+  const { formatDate, timeZone } = useFormat();
   const id = useId("mcomp");
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useControlled<MailDraft>(
@@ -420,7 +422,8 @@ export function MailComposer(p: MailComposerProps) {
   const set = (patch: Partial<MailDraft>) => setDraft({ ...draft, ...patch });
   const [showCc, setShowCc] = React.useState(draft.cc.length > 0);
   const [showBcc, setShowBcc] = React.useState(draft.bcc.length > 0);
-  const tomorrow = new Date();
+  // "Send later" picks a day and time in the provider's time zone
+  const tomorrow = toZoned(new Date(), timeZone);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const [later, setLater] = React.useState({ day: isoDay(tomorrow), time: "08:00" });
   const recipients = draft.to.concat(draft.cc, draft.bcc);
@@ -489,6 +492,7 @@ export function MailComposer(p: MailComposerProps) {
             {saved}
           </small>
         )}
+        {p.menuItems && <MoreMenu items={p.menuItems} label={t.mailComposerMenu} />}
         {p.onDiscard && (
           <IconButton
             icon="trash"
@@ -499,6 +503,7 @@ export function MailComposer(p: MailComposerProps) {
           />
         )}
       </div>
+      {p.before != null && <div className="tf-mcomp-before">{p.before}</div>}
       <div className="tf-mcomp-fields">
         {senders.length > 0 && (
           <div className="tf-mcomp-row">
@@ -673,7 +678,7 @@ export function MailComposer(p: MailComposerProps) {
                       type="date"
                       className="tf-input"
                       value={later.day}
-                      min={isoDay(new Date())}
+                      min={isoDay(toZoned(new Date(), timeZone))}
                       onChange={(e) => setLater({ ...later, day: e.target.value })}
                     />
                   </label>
@@ -691,7 +696,10 @@ export function MailComposer(p: MailComposerProps) {
                     onClick={() => {
                       const [y, m, d] = later.day.split("-").map(Number);
                       const [hh, mm] = later.time.split(":").map(Number);
-                      p.onSchedule?.(draft, new Date(y!, m! - 1, d!, hh!, mm!));
+                      p.onSchedule?.(
+                        draft,
+                        fromZoned(new Date(y!, m! - 1, d!, hh!, mm!), timeZone),
+                      );
                       s.close();
                     }}
                   >
@@ -837,6 +845,8 @@ export function MailFolders(p: MailFoldersProps) {
         danger: true,
         onClick: () => setConfirm({ kind: "empty", folder: f }),
       });
+    const extra = p.folderMenu?.(f) || [];
+    if (extra.length) items.push(...(items.length ? (["-"] as const) : []), ...extra);
     if (own && p.onDelete)
       items.push("-", {
         label: t.mailDeleteFolder,
@@ -987,6 +997,7 @@ export function MailFolders(p: MailFoldersProps) {
           {t.mailNewFolder}
         </button>
       )}
+      {p.footer != null && <div className="tf-mfolders-foot">{p.footer}</div>}
       <ConfirmDialog
         open={!!confirm}
         danger
@@ -1169,6 +1180,7 @@ export function MailRulesEditor(p: MailRulesEditorProps) {
   );
   return (
     <div className={cx("tf-mrules", p.className)} style={p.style}>
+      {p.before}
       {rules.length === 0 && <p className="tf-mrules-empty">{t.mailNoRules}</p>}
       {rules.map((r, ri) => {
         const name = r.name || t.mailRuleN(ri + 1);
@@ -1366,6 +1378,7 @@ export function MailRulesEditor(p: MailRulesEditorProps) {
             {p.saving ? t.mailSaving : t.mailSaveRules}
           </Button>
         )}
+        {p.footer}
       </div>
     </div>
   );
@@ -1382,7 +1395,9 @@ const fromDay = (s: string) => {
 
 export function AutoReplyEditor(p: AutoReplyEditorProps) {
   const t = useStrings(WEBMAIL_STRINGS);
-  const { formatDate } = useFormat();
+  // start and end are days on the calendar, so they are shown as they are (no time zone)
+  const { locale } = useFormat();
+  const formatDate = (d: Date, o: Intl.DateTimeFormatOptions) => formatLocal(d, o, locale);
   const id = useId("autoreply");
   const [v, setV] = useControlled<AutoReplyValue>(
     p.value,
@@ -1409,6 +1424,7 @@ export function AutoReplyEditor(p: AutoReplyEditorProps) {
         </Switch>
         <Badge tone={v.enabled ? "success" : "neutral"}>{status}</Badge>
       </div>
+      {p.before}
       <fieldset className="tf-autoreply-body" disabled={!v.enabled}>
         <div className="tf-autoreply-period">
           <label htmlFor={id + "-start"}>
@@ -1462,11 +1478,14 @@ export function AutoReplyEditor(p: AutoReplyEditorProps) {
         </Switch>
         <p className="tf-autoreply-hint">{t.mailAutoReplyHint}</p>
       </fieldset>
-      {p.onSave && (
+      {(p.onSave || p.footer != null) && (
         <div className="tf-autoreply-foot">
-          <Button disabled={p.saving} onClick={() => p.onSave?.(v)}>
-            {p.saving ? t.mailSaving : t.mailSave}
-          </Button>
+          {p.footer}
+          {p.onSave && (
+            <Button disabled={p.saving} onClick={() => p.onSave?.(v)}>
+              {p.saving ? t.mailSaving : t.mailSave}
+            </Button>
+          )}
         </div>
       )}
     </div>

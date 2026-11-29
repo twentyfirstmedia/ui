@@ -3,6 +3,16 @@ import { KeyValue, Panel, Tabs } from "@twentyfirstmedia/ui-core";
 export default function Preview() {
   return (
     <Panel title="Northwind">
+      {/* items with a count: the badge is read with the label ("Approvals, 3") */}
+      <Tabs
+        label="Workspace"
+        block
+        items={[
+          { value: "chat", label: "Chat" },
+          { value: "approvals", label: "Approvals", count: 3, countTone: "signal" },
+          { value: "costs", label: "Costs" },
+        ]}
+      />
       <Tabs
         label="Customer"
         items={["Overview", "Invoices", "Notes"]}

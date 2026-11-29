@@ -41,12 +41,23 @@ export default function Preview() {
           amount={-327.25}
           account="Business account"
           bookings={[
-            { id: 1, date: "Mar 3", text: "Hosting", account: "4920 · IT costs", amount: -119 },
+            {
+              id: 1,
+              date: "Mar 3",
+              text: "Hosting",
+              account: "4920 · IT costs",
+              meta: "Project Shop",
+              net: -100,
+              tax: -19,
+              amount: -119,
+            },
             {
               id: 2,
               date: "Mar 9",
               text: "Train tickets",
               account: "4670 · Travel",
+              net: -82.48,
+              tax: -5.77,
               amount: -88.25,
             },
             {
@@ -54,6 +65,8 @@ export default function Preview() {
               date: "Mar 21",
               text: "Office chairs",
               account: "0650 · Furniture",
+              net: -100.84,
+              tax: -19.16,
               amount: -120,
             },
           ]}

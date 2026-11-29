@@ -169,6 +169,7 @@ export {
   SecretField,
   MoneyInput,
   SettingsLayout,
+  SettingsRow,
   ShortcutsOverlay,
   StatCell,
   UptimeBar,

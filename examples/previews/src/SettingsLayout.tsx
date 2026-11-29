@@ -1,4 +1,11 @@
-import { Button, SecretField, Segmented, SettingsLayout, Switch } from "@twentyfirstmedia/ui-core";
+import {
+  Button,
+  SecretField,
+  Segmented,
+  SettingsLayout,
+  SettingsRow,
+  Switch,
+} from "@twentyfirstmedia/ui-core";
 
 export default function Preview() {
   return (
@@ -22,14 +29,14 @@ export default function Preview() {
               </Switch>,
             ],
           },
-          {
-            title: "API key",
-            text: "Used by the CLI.",
-            children: <SecretField prefix="hq_" last4="9c1e" onCopy={() => {}} />,
-          },
         ]}
         footer={<Button icon="check">Save changes</Button>}
-      />
+      >
+        {/* rows as children, in the same classes */}
+        <SettingsRow title="API key" text="Used by the CLI. Entered once, never shown again.">
+          <SecretField writeOnly stored label="API key" onSave={() => {}} />
+        </SettingsRow>
+      </SettingsLayout>
     </div>
   );
 }

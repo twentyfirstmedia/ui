@@ -2,6 +2,7 @@
 import * as React from "react";
 import { cx } from "../cx.js";
 import { useFormat, useStrings } from "../context.js";
+import { toZoned } from "../format.js";
 import { CRM_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
 import { registerIcons, type IconName } from "../icons.js";
@@ -33,8 +34,8 @@ import type {
 registerIcons({ briefcase, handshake, scale, stickyNote, video });
 
 const DAY = 86400000;
-function dayStart(v: Date | string | number): number {
-  const d = new Date(v);
+function dayStart(v: Date | string | number, timeZone?: string): number {
+  const d = toZoned(v, timeZone);
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
@@ -308,7 +309,7 @@ const ENTRY_TINT = {
  */
 export function RecordTimeline(p: RecordTimelineProps) {
   const t = useStrings(CRM_STRINGS);
-  const { formatDate, locale } = useFormat();
+  const { formatDate, locale, timeZone } = useFormat();
   const [type, setType] = React.useState<RecordEntryType | "all">("all");
   const [mode, setMode] = React.useState<"note" | "call" | "task">("note");
   const [text, setText] = React.useState("");
@@ -319,13 +320,13 @@ export function RecordTimeline(p: RecordTimelineProps) {
   const rest = shown.filter((e) => !e.pinned).sort((a, b) => +new Date(b.at) - +new Date(a.at));
   const groups: { key: number; items: RecordEntry[] }[] = [];
   for (const e of rest) {
-    const k = dayStart(e.at);
+    const k = dayStart(e.at, timeZone);
     const last = groups[groups.length - 1];
     if (last && last.key === k) last.items.push(e);
     else groups.push({ key: k, items: [e] });
   }
   const heading = (k: number, sample: RecordEntry["at"]) => {
-    const diff = Math.round((k - dayStart(now)) / DAY);
+    const diff = Math.round((k - dayStart(now, timeZone)) / DAY);
     if (diff === 0 || diff === -1) {
       try {
         const w = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(diff, "day");

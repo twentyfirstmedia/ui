@@ -15,13 +15,7 @@ import { SheetPopover } from "./sheet.js";
 import { Popover } from "./overlays.js";
 import { Segmented } from "./forms.js";
 import { Switch } from "./inputs.js";
-import type {
-  AmbientProps,
-  Appearance,
-  AppearanceMenuProps,
-  AppearanceRow,
-  SearchTriggerProps,
-} from "./types.js";
+import type { AmbientProps, Appearance, AppearanceMenuProps, SearchTriggerProps } from "./types.js";
 
 /** The look an app starts with: the system's theme, the kit's density, solid, standard motion. */
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -368,13 +362,19 @@ export function AppearanceMenu(p: AppearanceMenuProps) {
   const preview = (patch: Partial<Appearance> | null) =>
     p.onPreview ? p.onPreview(patch) : ctx?.previewAppearance?.(patch);
   const kits = p.kits ?? ctx?.kits ?? [];
-  const rows: AppearanceRow[] = p.rows ?? [
+  const extra = p.extraRows ?? [];
+  const listed: string[] = p.rows ?? [
     ...(kits.length > 1 ? (["kit"] as const) : []),
     "theme",
     "brand",
     "density",
     "motion",
     "surface",
+  ];
+  // the app's rows go where `rows` names them, the others after the kit's rows
+  const rows: string[] = [
+    ...listed,
+    ...extra.filter((r) => !listed.includes(r.id)).map((r) => r.id),
   ];
   const dark =
     value.theme === "dark" ||
@@ -417,6 +417,13 @@ export function AppearanceMenu(p: AppearanceMenuProps) {
           <small>{p.hint ?? t.appearanceHint}</small>
         </div>
         {rows.map((row) => {
+          const own = extra.find((r) => r.id === row);
+          if (own)
+            return (
+              <Row key={`x-${own.id}`} label={own.label}>
+                {own.node}
+              </Row>
+            );
           if (row === "kit")
             return (
               <Row key={row} label={t.appearanceStyle}>
@@ -496,6 +503,7 @@ export function AppearanceMenu(p: AppearanceMenuProps) {
                 />
               </Row>
             );
+          if (row !== "surface") return null;
           return (
             <Switch
               key={row}

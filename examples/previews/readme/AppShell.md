@@ -93,3 +93,20 @@ starts under the bar, rounded where it meets them.
   {children}
 </AppShell>
 ```
+
+## The app's own choices
+
+- `tabBar={{ items, more }}` picks the tabs yourself: page ids (or labels) from `nav` /
+  `sidebarGroups`, which bring their icon, address and count, or whole `MobileTabBarItem`s.
+  `more` lists what "More" opens (default: every other page; `[]` hides "More").
+- `brandHref` makes the brand a link (usually to the home page, through `linkAs`); `brandMark` is
+  a logo mark that shows alone in the collapsed sidebar (and the bar above it), named for screen
+  readers by `brandLabel` (default the brand when it is a string).
+
+```tsx
+<AppShell fill navigation="sidebar" topbar brand="Northwind" brandHref="/" brandMark={<Logo />}
+  sidebarGroups={groups} pathname={pathname}
+  tabBar={{ items: ["city", "chats", "approvals", "mail"] }}>
+  {children}
+</AppShell>
+```

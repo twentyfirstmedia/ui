@@ -80,6 +80,104 @@ function toTree(folders: FileBrowserFolder[], skip: Set<string>): TreeItem[] {
 
 type Ask = { kind: "folder" | "move" | "trash"; ids: string[] } | null;
 
+/**
+ * The move picker for folders loaded on demand: the folders of one level as radios, "Open" goes
+ * one level down (and picks that folder), the trail goes back up.
+ */
+function LazyFolderPicker(p: {
+  load: (parentId: string | null) => Promise<FileBrowserFolder[]> | FileBrowserFolder[];
+  skip: Set<string>;
+  value: string | undefined;
+  onChange: (id: string | undefined) => void;
+}) {
+  const t = useStrings(FILES_STRINGS);
+  const name = useId("fbpick");
+  const [trail, setTrail] = React.useState<FileBrowserFolder[]>([]);
+  const [cache, setCache] = React.useState<Record<string, FileBrowserFolder[]>>({});
+  const [error, setError] = React.useState(false);
+  const level = trail.length ? trail[trail.length - 1]!.id : null;
+  const key = level ?? "";
+  const load = React.useRef(p.load);
+  load.current = p.load;
+  React.useEffect(() => {
+    if (cache[key]) return;
+    let live = true;
+    setError(false);
+    Promise.resolve(load.current(level)).then(
+      (list) => live && setCache((c) => ({ ...c, [key]: list })),
+      () => live && setError(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [key, level, cache]);
+  const list = (cache[key] || []).filter((f) => !p.skip.has(f.id));
+  const go = (next: FileBrowserFolder[]) => {
+    setTrail(next);
+    p.onChange(next.length ? next[next.length - 1]!.id : undefined);
+  };
+  return (
+    <div className="tf-fb-lazy">
+      <nav className="tf-fb-lazy-trail" aria-label={t.folderTrail}>
+        <button type="button" className="tf-linkbtn" onClick={() => go([])}>
+          {t.allFolders}
+        </button>
+        {trail.map((f, i) => (
+          <React.Fragment key={f.id}>
+            <Icon name="chevronRight" size={12} />
+            <button
+              type="button"
+              className="tf-linkbtn"
+              aria-current={i === trail.length - 1 ? "location" : undefined}
+              onClick={() => go(trail.slice(0, i + 1))}
+            >
+              {f.name}
+            </button>
+          </React.Fragment>
+        ))}
+      </nav>
+      {error ? (
+        <p className="tf-fb-lazy-note" role="alert">
+          {t.foldersFailed}
+        </p>
+      ) : !cache[key] ? (
+        <p className="tf-fb-lazy-note">
+          <Spinner label={t.loadingFolders} />
+        </p>
+      ) : list.length === 0 ? (
+        <p className="tf-fb-lazy-note">{t.noSubfolders}</p>
+      ) : (
+        <ul className="tf-fb-lazy-list" role="radiogroup" aria-label={t.chooseFolder}>
+          {list.map((f) => (
+            <li key={f.id}>
+              <label className={cx("tf-radio", "tf-fb-lazy-row", p.value === f.id && "on")}>
+                <input
+                  type="radio"
+                  name={name}
+                  checked={p.value === f.id}
+                  onChange={() => p.onChange(f.id)}
+                />
+                <span className="tf-radio-dot" aria-hidden />
+                <Icon name="folder" size={16} />
+                <span>{f.name}</span>
+              </label>
+              {f.hasChildren !== false && (
+                <IconButton
+                  icon="chevronRight"
+                  size="sm"
+                  variant="ghost"
+                  label={t.openFolder(f.name)}
+                  onClick={() => go([...trail, f])}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function FileBrowser(p: FileBrowserProps) {
   const t = useStrings(FILES_STRINGS);
   const { formatNumber, formatDate } = useFormat();
@@ -190,7 +288,7 @@ export function FileBrowser(p: FileBrowserProps) {
   };
   const askTrash = (ids: string[]) => setAsk({ kind: "trash", ids });
   const selIds = selected.filter((id) => byId.has(id));
-  const canMove = !!p.onMove && !!p.folders;
+  const canMove = !!p.onMove && !!(p.folders || p.loadFolders);
 
   const menuFor = (i: FileBrowserItem): (MenuItem | "-")[] => {
     const ids = [i.id];
@@ -384,18 +482,65 @@ export function FileBrowser(p: FileBrowserProps) {
             ]}
           />
           {p.actions}
-          {p.onCreateFolder && (
-            <Button
-              size="sm"
-              variant="secondary"
-              icon="folderPlus"
-              onClick={() => {
-                setFolderName("");
-                setAsk({ kind: "folder", ids: [] });
-              }}
+          {p.createActions && p.createActions.length > 0 ? (
+            <Popover
+              align="end"
+              width={240}
+              trigger={(s) => (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon="plus"
+                  aria-haspopup="menu"
+                  aria-expanded={s.open}
+                  onClick={s.toggle}
+                >
+                  {t.newMenu}
+                </Button>
+              )}
             >
-              {t.newFolder}
-            </Button>
+              {(s) => (
+                <Menu
+                  label={t.newMenu}
+                  autoFocus
+                  onClose={s.close}
+                  items={[
+                    ...(p.onCreateFolder
+                      ? [
+                          {
+                            label: t.newFolder,
+                            icon: "folderPlus" as IconName,
+                            onClick: () => {
+                              setFolderName("");
+                              setAsk({ kind: "folder", ids: [] });
+                            },
+                          },
+                          "-" as const,
+                        ]
+                      : []),
+                    ...p.createActions!.map((a) => ({
+                      label: a.label,
+                      icon: a.icon,
+                      onClick: a.onSelect,
+                    })),
+                  ]}
+                />
+              )}
+            </Popover>
+          ) : (
+            p.onCreateFolder && (
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="folderPlus"
+                onClick={() => {
+                  setFolderName("");
+                  setAsk({ kind: "folder", ids: [] });
+                }}
+              >
+                {t.newFolder}
+              </Button>
+            )
           )}
           {p.onUpload && (
             <>
@@ -645,13 +790,22 @@ export function FileBrowser(p: FileBrowserProps) {
           ]}
         >
           <div className="tf-fb-picker">
-            <TreeView
-              label={t.chooseFolder}
-              items={toTree(p.folders || [], new Set(movingIds))}
-              defaultOpen={(p.folders || []).map((f) => f.id)}
-              selected={target}
-              onSelect={setTarget}
-            />
+            {p.loadFolders ? (
+              <LazyFolderPicker
+                load={p.loadFolders}
+                skip={new Set(movingIds)}
+                value={target}
+                onChange={setTarget}
+              />
+            ) : (
+              <TreeView
+                label={t.chooseFolder}
+                items={toTree(p.folders || [], new Set(movingIds))}
+                defaultOpen={(p.folders || []).map((f) => f.id)}
+                selected={target}
+                onSelect={setTarget}
+              />
+            )}
           </div>
         </Modal>
       )}

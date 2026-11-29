@@ -403,6 +403,18 @@ Notiz (Auftrag aus HQ, 27.11.2026): HQ stellt seine ganze Oberfläche auf das Ki
 
 Notiz: Diktat nutzt nicht die Web Speech API, weil die Audio an Dritte schickt; die App liefert Zustand und Zwischentext. „Rückgängig“ beim Senden zeigt das Kit, die App hält die Mail in der Zeit zurück. Handy-Layouts richten sich nach der Breite der Komponente (Container Queries), nicht nach dem Fenster. Die Buchhaltungs-Ausfuhr ist eine Variante von `ExportDialog` statt einer eigenen DATEV-Komponente. Die Bündelgrenze von `Button` steigt auf 4,5 KB, weil drei Icons (Mikrofon, Mikro aus, Kamera) fest eingebaut sind.
 
+### Phase 44: Nacharbeiten für Apps mit vielen Agents, Mail, Kalender und Dateien (0.16.0)
+- [x] Rahmen (HQ-Auftrag 11a): `AppearanceMenu extraRows`, `AppShell tabBar={{ items, more }}`, Marke als Link (`brandHref`) mit Zeichen allein im eingeklappten Sidebar (`brandMark`, `brandLabel`), eigene Filter in `NotificationCenter`/`NotificationList` (`filters`, `kind` an Einträgen)
+- [x] Viele Agents (11b): `AgentNetwork` mit einklappbaren Leitungen (`collapsed` am Knoten und als Liste, `defaultCollapsed`, `onCollapsedChange`), Zahl der versteckten Agents an der Leitung, Übergaben an Versteckte laufen zur Leitung, `minZoom` mit Scrollen statt Verkleinern; `Tabs` mit `TabItem` und `count`
+- [x] Chat (11c): `ChatList` mit `approvals`, `quickFilters`, einklappbaren Gruppen, zwei Avataren, `badge`; `ChatWorkspace backButton={false}` und `view="both"`; `Composer onVoiceStart`/`onVoiceEnd`, `dictation.lockField`, `onSend` mit `false` oder Promise; `ChatMessage traceHref`, `authorRole`, `domId`
+- [x] Freigaben (11d): `ApprovalCard options[].choices`, `.onSelect`, `.sub` und `label`; `ApprovalInbox globalKeys`, `collapseFilters`, `mobileHref`
+- [x] Zeitzone, Dateien, Kalender, Mail (11e): `UIProvider timeZone` (mit `toZoned`, `fromZoned`, `useTimeZone`) in `useFormat`, `CalendarView`, `EventInvite`, `EventPreview`, `DaySeparator`, Mail- und Dateidaten; `FileBrowser createActions` und `loadFolders`; `EventInvite calendars`/`calendarId`/`onCalendarChange` und `note`; Slots in `InboxList`, `MailThread`, `MailComposer`, `MailFolders`, `MailRulesEditor`, `AutoReplyEditor` mit Tabelle in der Doku
+- [x] Einstellungen, Anmeldung, Fehlerseiten (11f): `StatusScreen`-Texte über die Strings, `AuthCard aside`, `SettingsRow` als Kinder von `SettingsLayout`, `SecretField writeOnly`
+- [x] Freigabe-Vorschauen (11g): Tabellen mit Namen (`label`), `ChangeField.id` als `data-field`, `DocumentPreview lines`, `EventPreview facts`, `MoneyBooking net`/`tax`/`meta`, `MessagePreview media.node`, `CommandPreview title`
+- [x] Tests (Unit, axe), Doku-Seiten, Changeset
+
+Notiz (Auftrag aus HQ, 29.11.2026): Alles ist optional und abwärtskompatibel. Abweichungen: Die Rolle an `ChatMessage` heißt `authorRole`, weil `role` schon user/assistant/system ist. `minZoom` hat den bisherigen Wert 0,3 als Vorgabe (sonst ändert sich jedes bestehende Netz); HQ setzt z. B. 0,7. J/K gehen mit `globalKeys` überall, A–D bleiben an den Fokus der Liste gebunden (eine Entscheidung soll nicht aus Versehen fallen). Die Zeitzone rechnet im Kalender mit der Wanduhr der Zone; Tage ohne Uhrzeit (Fälligkeit, Ende der Abwesenheitsnotiz) bleiben, wie sie sind. Die Tages-Gruppen von CRM-Zeitleiste, Anrufliste und Agent-Aktivität folgen der Zone ebenfalls, andere Datumsrechnungen (Datumsauswahl, Aufgaben-Fälligkeiten) nicht.
+
 ## Offen (Robin)
 - Nach dem ersten Release über Trusted Publishing (0.2.1): je Package „Publishing access“ auf „Require two-factor authentication and disallow tokens“, npm-Token löschen, Secret `NPM_TOKEN` löschen
 - Hosting: die Doku läuft auf `ui.twentyfirst.media`; später evtl. `twentyfirst.design`

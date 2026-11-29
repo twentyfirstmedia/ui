@@ -51,3 +51,15 @@ function Price({ value }: { value: number }) {
 ```
 
 Money defaults to euros; pass a currency per call. Calendars start on Monday.
+
+## Time zone
+
+`timeZone` is an IANA zone (`"Europe/Berlin"`); without it every time is shown in the browser's zone, as before. With it, every date and time the kit shows is in that zone wherever the reader is: `useFormat().formatDate`, `CalendarView` (days, hours, "now" and the events placed by the zone's wall clock), `EventInvite`, `EventPreview`, mail and file dates, `DaySeparator` ("Today", "Yesterday") and the day groups of timelines. A nested provider keeps its parent's zone unless it sets its own.
+
+```tsx
+<UIProvider locale="de-DE" timeZone="Europe/Berlin">
+  <App />
+</UIProvider>
+```
+
+`useFormat().formatDate` adds the zone unless you pass `timeZone` yourself; the plain `formatDate` helper takes it in its options. For your own date arithmetic in the zone, `toZoned(moment, zone)` gives a `Date` whose `getHours()`, `getDate()` … read the zone's wall clock, and `fromZoned(wall, zone)` turns it back into the moment; `useTimeZone()` returns the provider's zone. Values that are days on a calendar rather than moments (a due date, the end of an out-of-office reply) are shown as they are.

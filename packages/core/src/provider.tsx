@@ -18,6 +18,7 @@ export {
   useStrings,
   useLinkAs,
   useFormat,
+  useTimeZone,
   formattersFor,
   type UIContextValue,
   type Formatters,
@@ -80,6 +81,12 @@ export interface UIProviderProps {
    */
   locale?: string;
   /**
+   * IANA time zone every date and time the kit shows is in (`"Europe/Berlin"`): `formatDate` and
+   * `useFormat`, calendars, invitations, event previews, mail and file dates, "Today" and
+   * "Yesterday". Default: the browser's zone; a nested provider keeps its parent's zone.
+   */
+  timeZone?: string;
+  /**
    * Your own text for any built-in string: accessible names, button texts, placeholders, status
    * words (`{ close: "Schließen", selectedCount: (n) => \`${n} ausgewählt\` }`). Partial: what you
    * leave out stays English (or what an outer provider set). Props such as `title` or `label` on a
@@ -131,6 +138,7 @@ export function UIProvider(p: UIProviderProps) {
   const surface = p.surface ?? parent.surface;
   const motion = p.motion ?? parent.motion;
   const locale = p.locale || parent.locale;
+  const timeZone = p.timeZone || parent.timeZone;
   const linkAs = p.linkAs ?? parent.linkAs;
   const messages = useMemo(
     () => (p.messages ? mergeMessages(parent.messages, p.messages) : parent.messages),
@@ -177,8 +185,19 @@ export function UIProvider(p: UIProviderProps) {
 
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const ctx = useMemo<UIContextValue>(
-    () => ({ kit, theme, density, surface, motion, locale, messages, portalRoot, linkAs }),
-    [kit, theme, density, surface, motion, locale, messages, portalRoot, linkAs],
+    () => ({
+      kit,
+      theme,
+      density,
+      surface,
+      motion,
+      locale,
+      timeZone,
+      messages,
+      portalRoot,
+      linkAs,
+    }),
+    [kit, theme, density, surface, motion, locale, timeZone, messages, portalRoot, linkAs],
   );
   // Derived colours (glass, hover shades, Pro's scale) are worked out where data-theme sits. A
   // subtree with its own tokens needs data-theme too, or they would keep the outer values.

@@ -93,6 +93,10 @@ export function NotificationCenter(p: NotificationCenterProps) {
           linkAs={p.linkAs}
           now={p.now}
           hideFilter={p.hideFilter}
+          filters={p.filters}
+          filter={p.filter}
+          defaultFilter={p.defaultFilter}
+          onFilterChange={p.onFilterChange}
           onReadAll={p.onReadAll}
           onOpen={(n) => {
             p.onOpen?.(n);

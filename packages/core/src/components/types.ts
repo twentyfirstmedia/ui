@@ -195,8 +195,19 @@ export interface SwitchProps extends BaseProps {
   disabled?: boolean;
   label?: string;
 }
+/** A tab with more than a label: its own value and a count badge. */
+export interface TabItem {
+  label: string;
+  /** What `value`, `onChange` and `panels` use (default the label). */
+  value?: string;
+  /** A badge after the label, e.g. open approvals; read with the label ("Approvals, 3"). Hidden at 0. */
+  count?: number;
+  /** `"signal"` draws the count in the signal colour. */
+  countTone?: "neutral" | "signal";
+}
 export interface TabsProps extends BaseProps {
-  items: string[];
+  /** The tabs: labels, or `TabItem`s with a value and a count. */
+  items: (string | TabItem)[];
   value?: string;
   defaultValue?: string;
   onChange?: (v: string) => void;
@@ -271,6 +282,10 @@ export interface TopBarProps extends BaseProps {
   brand?: ReactNode;
   /** The status dot after the brand (default `true`). */
   brandDot?: boolean;
+  /** Makes the brand a link (with `linkAs`), usually to the home page. */
+  brandHref?: string;
+  /** Accessible name of the brand link (default: its text). */
+  brandLabel?: string;
   tag?: string;
   items: NavItem[];
   /** Id (or label) of the current page. */
@@ -445,6 +460,18 @@ export interface PaginationProps extends BaseProps {
   /** Accessible name of the navigation (default "Pagination"), e.g. "Search results pages". */
   label?: string;
 }
+/**
+ * The app's own tab bar for `AppShell` on phones. Entries are page ids (or labels) from `nav` /
+ * `sidebarGroups`, which bring their icon, address and count, or whole `MobileTabBarItem`s.
+ */
+export interface AppShellTabBar {
+  /** The tabs, in order. */
+  items: (string | MobileTabBarItem)[];
+  /**
+   * What "More" lists: page ids or items. Default: every page that is not a tab; `[]` hides "More".
+   */
+  more?: (string | (MobileTabBarItem & { group?: string }))[];
+}
 export interface AppShellProps extends BaseProps {
   /** Id (or label) of the current page; or let `pathname` find it. */
   active?: string;
@@ -464,9 +491,10 @@ export interface AppShellProps extends BaseProps {
   appearance?: boolean | AppearanceMenuProps;
   /**
    * On phones (up to 760px wide): a tab bar at the bottom with the first pages (default 4) and
-   * "More" for the rest. `true` or the number of tabs.
+   * "More" for the rest. `true` or the number of tabs, or the app's own choice of tabs
+   * (`{ items, more }`, see `AppShellTabBar`).
    */
-  tabBar?: boolean | number;
+  tabBar?: boolean | number | AppShellTabBar;
   /** A "Skip to content" link before the navigation (default true). */
   skipLink?: boolean;
   /** Id of the `<main>` element the skip link jumps to (default generated). */
@@ -475,6 +503,18 @@ export interface AppShellProps extends BaseProps {
   brand?: ReactNode;
   /** The status dot after the brand (default `true`); turn it off next to a logo of your own. */
   brandDot?: boolean;
+  /** Makes the brand a link (with `linkAs`), usually to the home page. */
+  brandHref?: string;
+  /**
+   * A logo mark shown alone where the brand has no room: in the collapsed sidebar (and the bar
+   * above it). Without it a string brand shows its first letter there.
+   */
+  brandMark?: ReactNode;
+  /**
+   * Accessible name of the brand while only the mark shows (default: `brand` when it is a string).
+   * Also names the brand link.
+   */
+  brandLabel?: string;
   tag?: string;
   nav?: NavItem[];
   user?: { name: string; email?: string };
@@ -746,6 +786,8 @@ export interface NotificationItem {
   date?: Date | string | number;
   /** A deep link to what it is about (with `linkAs` for a router's link). */
   href?: string;
+  /** Your own kind ("approval", "error" …), for `filters` to match on. */
+  kind?: string;
 }
 export interface NotificationListProps extends BaseProps {
   items: NotificationItem[];
@@ -757,6 +799,24 @@ export interface NotificationListProps extends BaseProps {
   now?: Date | string | number;
   /** Hide the "All / Unread" tabs. */
   hideFilter?: boolean;
+  /**
+   * Filters of the app's own instead of "All / Unread", e.g. by kind (All, Approvals, Errors).
+   * The first is the default; `match` decides which items it shows (none: all of them).
+   */
+  filters?: NotificationFilter[];
+  /** Id of the picked filter (controlled, with `onFilterChange`). */
+  filter?: string;
+  defaultFilter?: string;
+  onFilterChange?: (id: string) => void;
+}
+/** A filter tab of `NotificationList` / `NotificationCenter`. */
+export interface NotificationFilter {
+  id: string;
+  label: string;
+  /** Which items the filter shows; without it, all of them (an "All" tab). */
+  match?: (item: NotificationItem) => boolean;
+  /** A count badge on the tab (e.g. the open approvals). */
+  count?: number;
 }
 export interface FlowStep {
   kind: "trigger" | "condition" | "agent" | "approval" | "action";
@@ -1278,7 +1338,17 @@ export interface ChatMessageProps extends BaseProps {
   role: "user" | "assistant" | "system";
   /** Stable id: `ChatThread jumpTo` scrolls to it (rendered as `data-message-id`). */
   id?: string;
+  /** The element's DOM `id`, for deep links to the message (e.g. `m-<id>` for `#m-<id>`). */
+  domId?: string;
   name?: string;
+  /** The author's role or team beside the name ("Lead", "Support"). */
+  authorRole?: string;
+  /** A "Trace" link next to the time, to the run's trace in your tracing tool. */
+  traceHref?: string;
+  /** Instead of `traceHref`: opens the trace yourself. */
+  onTrace?: () => void;
+  /** Text of the trace link (default "Trace"). */
+  traceLabel?: string;
   time?: string;
   model?: string;
   text?: string;
@@ -1400,8 +1470,16 @@ export interface ComposerCommand {
 export interface ComposerProps extends BaseProps {
   value?: string;
   onChange?: (v: string) => void;
-  /** Sends text, files and what goes with it (mentions, whether it was dictated). */
-  onSend?: (text: string, files: (File | ComposerAttachment)[], meta: ComposerSendMeta) => void;
+  /**
+   * Sends text, files and what goes with it (mentions, whether it was dictated). Return `false` to
+   * keep the text in the field (sending failed), or a promise: the field waits, and keeps the text
+   * when it resolves to `false` or rejects.
+   */
+  onSend?: (
+    text: string,
+    files: (File | ComposerAttachment)[],
+    meta: ComposerSendMeta,
+  ) => void | boolean | Promise<unknown>;
   busy?: boolean;
   onStop?: () => void;
   placeholder?: string;
@@ -1438,6 +1516,14 @@ export interface ComposerProps extends BaseProps {
    * recording stays in the browser until you get it here.
    */
   onVoiceMessage?: (audio: Blob, durationMs: number) => void;
+  /**
+   * Your app records instead (e.g. streaming to speech recognition while it records): the kit runs
+   * the hold gesture and calls this when recording should start. Reject to show "microphone
+   * unavailable". Use instead of `onVoiceMessage`.
+   */
+  onVoiceStart?: () => void | Promise<unknown>;
+  /** The recording ends: `cancelled` when the person slid away (discard it), else send it. */
+  onVoiceEnd?: (cancelled: boolean) => void;
   /** Called while the person types, at most every `typingInterval` ms (default 3000). */
   onTyping?: () => void;
   typingInterval?: number;
@@ -1631,6 +1717,11 @@ export interface AuthCardProps extends BaseProps {
   brand?: string;
   foot?: ReactNode;
   children?: ReactNode;
+  /**
+   * A brand panel beside the form (above it on phones): the product name, one sentence, who may
+   * sign in. `style` and `className` then go to the pair.
+   */
+  aside?: ReactNode;
 }
 /** Formats a number as a price: €32, €4.90. */
 
@@ -1657,12 +1748,27 @@ export interface ApprovalOption {
   label: string;
   input?: string | boolean;
   placeholder?: string;
+  /** What the answer does, a second line in the button ("Runs exactly this"). */
+  sub?: ReactNode;
+  /**
+   * Variants to pick from (e.g. B: "send tomorrow 9:00", "send without the attachment"): opening
+   * the answer shows them as radios; once one is picked the text is optional. `onDecide` gets the
+   * pick as `extra.choice`.
+   */
+  choices?: string[];
+  /**
+   * Opens your own editor instead of the inline text field (e.g. the mail composer for a draft).
+   * Nothing is decided: call `onDecide` (or set `decision`) when your editor is done.
+   */
+  onSelect?: () => void;
 }
 export interface ApprovalDecision {
   key: ApprovalKey;
   by?: string;
   at?: string;
   text?: string;
+  /** The variant picked from the answer's `choices`. */
+  choice?: string;
 }
 export interface ApprovalCardProps extends BaseProps {
   title: ReactNode;
@@ -1685,7 +1791,16 @@ export interface ApprovalCardProps extends BaseProps {
    * (a rejected string is shown as is) and keeps the card open. Once it resolves, a card without a
    * `decision` prop collapses to its one-line record; with a plain callback, set `decision` yourself.
    */
-  onDecide?: (key: ApprovalKey, text?: string) => void | Promise<unknown>;
+  onDecide?: (
+    key: ApprovalKey,
+    text?: string,
+    extra?: { choice?: string },
+  ) => void | Promise<unknown>;
+  /**
+   * Accessible name of the card (default the title when it is a string), e.g. "Approval needed:
+   * send this mail".
+   */
+  label?: string;
   /** The decision record: shown as one line instead of the card; `null` keeps the card open. */
   decision?: ApprovalDecision | null;
   /**
@@ -1731,6 +1846,11 @@ export interface ApprovalInboxItem {
   decision?: ApprovalDecision;
   /** Opens the approval at this address (with the inbox's `linkAs`) instead of `onSelect`. */
   href?: string;
+  /**
+   * The approval's deep link on narrow screens only (below 560px, a phone): there the row is a
+   * link to it, on wider screens it selects as usual (the card shows beside the list).
+   */
+  mobileHref?: string;
 }
 /** Which approvals the inbox shows; empty fields show all. */
 export interface ApprovalFilter {
@@ -1760,6 +1880,13 @@ export interface ApprovalInboxProps extends BaseProps {
   showDone?: boolean;
   /** Warns above the list when approvals are close to escalating (default true). */
   escalationWarning?: boolean;
+  /**
+   * J and K move the selection from anywhere on the page, not only while the list has focus
+   * (never while typing in a field). A–D still need the list's focus.
+   */
+  globalKeys?: boolean;
+  /** On narrow screens (below 560px) the filters fold behind a "Filter (n)" button. */
+  collapseFilters?: boolean;
   linkAs?: ElementType;
   emptyTitle?: string;
   emptyText?: string;
@@ -1845,6 +1972,22 @@ export interface SecretFieldProps extends BaseProps {
   onReveal?: () => boolean | Promise<boolean>;
   onCopy?: () => void;
   onRotate?: () => void;
+  /**
+   * Enter a secret once: a password field and "Save"; afterwards only "Stored" (and "Replace").
+   * The value is never shown, revealed or copied (`value`, `onReveal` and `onCopy` are ignored),
+   * and the field is emptied after saving.
+   */
+  writeOnly?: boolean;
+  /** With `writeOnly`: a value is stored (controlled); it turns true after a successful save. */
+  stored?: boolean;
+  /**
+   * With `writeOnly`: called with the entered value. Return a promise to keep the field busy; a
+   * rejection shows its message (a rejected string as is) and keeps the field open.
+   */
+  onSave?: (value: string) => void | Promise<unknown>;
+  /** Accessible name of the field (default "Secret"). */
+  label?: string;
+  placeholder?: string;
 }
 export interface MoneyInputProps extends BaseProps {
   label?: string;
@@ -1862,14 +2005,19 @@ export interface MoneyInputProps extends BaseProps {
   defaultValue?: number | null;
   required?: boolean;
 }
+/** One row of `SettingsLayout`: the label column and the control. */
+export interface SettingsRowProps extends BaseProps {
+  id?: string;
+  title: ReactNode;
+  text?: ReactNode;
+  badge?: ReactNode;
+  children?: ReactNode;
+}
 export interface SettingsLayoutProps extends BaseProps {
-  sections: {
-    id?: string;
-    title: ReactNode;
-    text?: ReactNode;
-    badge?: ReactNode;
-    children?: ReactNode;
-  }[];
+  /** The rows as data … */
+  sections?: Omit<SettingsRowProps, "style" | "className">[];
+  /** … or as `SettingsRow` children (after `sections` when both are given). */
+  children?: ReactNode;
   footer?: ReactNode;
 }
 export interface ShortcutsOverlayProps extends BaseProps {
@@ -1963,11 +2111,30 @@ export interface ChatListItem {
   from?: string[];
   /** Opens the conversation as a link (with `linkAs`). */
   href?: string;
+  /** Open approvals in the conversation: a count in the signal colour next to the unread one. */
+  approvals?: number;
+  /** Two marks for a conversation between two agents (or people), drawn as a pair. */
+  avatars?: [ChatListAvatar, ChatListAvatar];
+  /** A small badge in the line under the name, e.g. `<Badge>Lead</Badge>`. */
+  badge?: ReactNode;
+}
+/** One of the two marks of a `ChatListItem` with `avatars`. */
+export interface ChatListAvatar {
+  name: string;
+  tint?: Tint;
+  icon?: IconName;
+  /** A person (avatar with initials, or `src`) instead of an agent mark. */
+  person?: boolean;
+  src?: string;
 }
 export interface ChatListGroup {
   title: string;
   mark?: Tint;
   items: ChatListItem[];
+  /** The title folds the group open and shut (while searching, groups with hits stay open). */
+  collapsible?: boolean;
+  /** For a collapsible group: starts open (default true). */
+  defaultOpen?: boolean;
 }
 export interface ChatListProps extends BaseProps {
   /** Groups as you sort them: pinned, the agents of each project, people. */
@@ -1981,6 +2148,15 @@ export interface ChatListProps extends BaseProps {
   onQueryChange?: (q: string) => void;
   /** `false`: the list does not filter itself (your server does, from `onSearch`). */
   filter?: boolean;
+  /**
+   * Tabs above the list: "All" and these, each with its count ("Unread" shows conversations with
+   * unread messages, "Approvals" those with open approvals). `true` for both.
+   */
+  quickFilters?: boolean | ("unread" | "approvals")[];
+  /** The picked tab (controlled, with `onQuickFilterChange`). */
+  quickFilter?: "all" | "unread" | "approvals";
+  defaultQuickFilter?: "all" | "unread" | "approvals";
+  onQuickFilterChange?: (filter: "all" | "unread" | "approvals") => void;
   filters?: ReactNode;
   searchPlaceholder?: string;
   linkAs?: ElementType;
@@ -1993,13 +2169,18 @@ export interface ChatWorkspaceProps extends BaseProps {
   className?: string;
   /**
    * Narrow layouts (below 760px) show one pane: the list or the thread. Picking a chat row
-   * switches to the thread; the back button returns to the list. Controlled or not.
+   * switches to the thread; the back button returns to the list. Controlled or not; with routes
+   * (`/chats` and `/chats/<id>`) pass `view` from the route and `backButton={false}`. `both`
+   * shows list and thread one under the other on narrow screens (e.g. the list with search hits
+   * while searching); wide screens always show both.
    */
-  view?: "list" | "thread";
-  defaultView?: "list" | "thread";
-  onViewChange?: (view: "list" | "thread") => void;
+  view?: "list" | "thread" | "both";
+  defaultView?: "list" | "thread" | "both";
+  onViewChange?: (view: "list" | "thread" | "both") => void;
   /** Text of the back button (default "Back to chats"). */
   backLabel?: string;
+  /** The built-in back button on narrow screens (default true); `false` when your page has its own. */
+  backButton?: boolean;
   /** Width of the details pane in px (drag or arrow keys on its edge); default 304. */
   detailsWidth?: number;
   defaultDetailsWidth?: number;
@@ -2289,7 +2470,15 @@ export interface AccountSwitcherProps extends BaseProps {
 export interface InboxListItem {
   id: string | number;
   from: string;
+  /** When it came, as shown ("09:41", "Mon"); see `date`. */
   time?: string;
+  /**
+   * When it came: shown as the time today and as the date before (in `UIProvider timeZone`) when
+   * `time` is missing.
+   */
+  date?: Date | string | number;
+  /** More in the line under the snippet, after the tags: a badge such as "Draft waiting for you". */
+  meta?: ReactNode;
   subject: string;
   snippet?: string;
   unread?: boolean;
@@ -2321,23 +2510,61 @@ export interface InboxListProps extends BaseProps {
   }[];
   /** A star per row. */
   onStar?: (m: InboxListItem, starred: boolean) => void;
+  /** A "…" menu per row with your actions (hand to an agent, print, download .eml …). */
+  rowMenu?: (m: InboxListItem) => (MenuItem | "-")[];
+  /** What counts as now for `date` (default the clock). */
+  now?: Date | string | number;
   linkAs?: ElementType;
+}
+/** An attachment of a message in `MailThread`. */
+export interface MailThreadAttachment {
+  name: string;
+  size?: string;
+  /** Opens or downloads the file. */
+  href?: string;
+}
+/** A message in `MailThread`. */
+export interface MailThreadMessage {
+  id: string | number;
+  from: string;
+  to?: string;
+  /** When it was sent, as shown; see `date`. */
+  time?: string;
+  /** When it was sent: formatted in `UIProvider timeZone` when `time` is missing. */
+  date?: Date | string | number;
+  snippet?: string;
+  body: ReactNode;
+  agent?: boolean;
+  tint?: Tint;
+  agentNote?: string;
+  attachments?: MailThreadAttachment[];
+  /**
+   * Above the body of the open message: an invitation card (`EventInvite`), a notice that an agent
+   * drafted the reply, a receipt detected in it.
+   */
+  before?: ReactNode;
+  /** Below the body (and its attachments): an agent's draft with its `ApprovalCard`, a result. */
+  after?: ReactNode;
+  /** Buttons in a bar at the top of the open message (reply, "Hand to agent" …). */
+  actions?: ReactNode;
+  /** A "…" menu on the open message: print, download .eml, save to your drive … */
+  menuItems?: (MenuItem | "-")[];
 }
 export interface MailThreadProps extends BaseProps {
   subject: string;
-  messages: {
-    id: string | number;
-    from: string;
-    to?: string;
-    time?: string;
-    snippet?: string;
-    body: ReactNode;
-    agent?: boolean;
-    tint?: Tint;
-    agentNote?: string;
-    attachments?: { name: string; size?: string }[];
-  }[];
+  messages: MailThreadMessage[];
   reply?: ReactNode;
+  /** Under the subject, above the messages (e.g. a summary, an agent's hand-over note). */
+  before?: ReactNode;
+  /** After the messages, above `reply` (e.g. an agent's draft waiting for approval). */
+  after?: ReactNode;
+  /** A "…" menu next to `actions` for the whole thread (print, download .eml, save to drive …). */
+  menuItems?: (MenuItem | "-")[];
+  /** A "…" menu on each attachment (save to your drive, hand a receipt to bookkeeping …). */
+  attachmentMenu?: (
+    attachment: MailThreadAttachment,
+    message: MailThreadMessage,
+  ) => (MenuItem | "-")[];
   /** A newsletter: one-click unsubscribe under the subject (RFC 8058 List-Unsubscribe-Post). */
   unsubscribe?: { sender?: string; onUnsubscribe: () => void; done?: boolean; busy?: boolean };
   /** Buttons next to the subject (reply, archive …). */
@@ -4408,6 +4635,15 @@ export interface Appearance {
   brand?: string;
 }
 export type AppearanceRow = "kit" | "theme" | "brand" | "density" | "motion" | "surface";
+/** A row of the app's own in the `AppearanceMenu` (e.g. a layout choice), drawn like the kit's rows. */
+export interface AppearanceExtraRow {
+  /** Stable key; put it into `rows` to place the row there (otherwise it comes after the kit's rows). */
+  id: string;
+  /** The row's label, as the kit's rows have ("Theme", "Density" …). */
+  label: string;
+  /** The control: a `Segmented`, a `Switch`, a `Select` … */
+  node: ReactNode;
+}
 export interface AppearanceMenuProps extends BaseProps {
   /** The current look; without it the menu reads and writes the nearest `AppearanceProvider`. */
   value?: Appearance;
@@ -4416,9 +4652,15 @@ export interface AppearanceMenuProps extends BaseProps {
   kits?: Kit[];
   /**
    * The rows to show (default: style when there are kits, theme, colour, density, motion and
-   * glass). Leave `"brand"` out for an app with a fixed brand colour.
+   * glass). Leave `"brand"` out for an app with a fixed brand colour. Ids of `extraRows` place
+   * those rows among the kit's.
    */
-  rows?: AppearanceRow[];
+  rows?: (AppearanceRow | (string & {}))[];
+  /**
+   * Rows of the app's own, drawn like the kit's (label above the control). They follow the kit's
+   * rows unless their id is listed in `rows`.
+   */
+  extraRows?: AppearanceExtraRow[];
   /**
    * While the reader hovers a choice (or drags the custom colour), before it is picked; `null` when
    * the pointer leaves. Without it the menu previews through the nearest `AppearanceProvider`.
@@ -4520,6 +4762,11 @@ export interface AgentNetworkNode {
   /** The agent's page, linked from the details card. */
   href?: string;
   children?: AgentNetworkNode[];
+  /**
+   * A lead starts folded: its agents are hidden and the lead shows how many (uncontrolled; see
+   * `AgentNetworkProps.collapsed` to control it).
+   */
+  collapsed?: boolean;
 }
 export interface AgentNetworkHandoff {
   /** Unique per handoff: each new id sends one packet. */
@@ -4551,6 +4798,19 @@ export interface AgentNetworkProps extends BaseProps {
   /** Accessible name of the graph (default "Agent network"). */
   label?: string;
   linkAs?: ElementType;
+  /**
+   * Ids of the folded leads (controlled, with `onCollapsedChange`). A folded lead hides its agents
+   * in graph and list and shows their number; handoffs to a hidden agent travel to its lead.
+   */
+  collapsed?: string[];
+  /** Every lead (each node below the root with children) starts folded, unless it says otherwise. */
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: string[]) => void;
+  /**
+   * The smallest zoom, also for "Fit to view" (default 0.3). Set e.g. 0.7 to keep names readable
+   * in a large network: what does not fit is panned to (drag, scroll, or focus a node) instead.
+   */
+  minZoom?: number;
 }
 export interface CoordinationEvent {
   id: string;
@@ -4647,6 +4907,8 @@ export interface LineDiffProps extends BaseProps {
   label?: string;
 }
 export interface ChangeField {
+  /** Stable key, rendered as `data-field` on the row (for your app and tests). */
+  id?: string;
   label: ReactNode;
   /** `null` or omitted: the field is empty before (created) or after (deleted). */
   before?: string | null;
@@ -4668,9 +4930,13 @@ export interface ChangePreviewProps extends BaseProps {
   diff?: { before: string; after: string; context?: number };
   /** Worded by you; shown as warnings under the change. */
   warnings?: ReactNode[];
+  /** Accessible name of the table (default the `title` when it is a string). */
+  label?: string;
 }
 export type CommandRisk = "read" | "change" | "critical";
 export interface CommandPreviewProps extends BaseProps {
+  /** What runs, in one line ("Restart the web service on app-1"). */
+  title?: ReactNode;
   /** The command exactly as it runs. */
   command: string;
   /** The same command word by word, when it runs without a shell (argv). */
@@ -4716,8 +4982,17 @@ export interface MessagePreviewProps extends BaseProps {
   text?: string;
   /** A pre-approved template instead of free text. */
   template?: { name: string; category?: string; language?: string; params?: string[] };
-  /** The image or video of a post. */
-  media?: { kind: "image" | "video"; src: string; alt?: string; poster?: string };
+  /**
+   * The image or video of a post: `src` is a URL; `node` is your own element instead (a player,
+   * an image from your media pipeline).
+   */
+  media?: {
+    kind: "image" | "video";
+    src?: string;
+    alt?: string;
+    poster?: string;
+    node?: ReactNode;
+  };
   warnings?: ReactNode[];
   facts?: KeyValueItem[];
 }
@@ -4747,9 +5022,13 @@ export interface CampaignPreviewProps extends BaseProps {
 export interface DocumentPreviewProps extends BaseProps {
   /** The document's name. */
   title: ReactNode;
-  /** Text documents: a line diff of `before` and `after`. */
+  /** Text documents: a line diff of `before` and `after` … */
   before?: string;
   after?: string;
+  /** … or the lines of a diff you already have. */
+  lines?: DiffLine[];
+  /** Accessible name of the cells table (default the `title` when it is a string). */
+  label?: string;
   /** Spreadsheets: the cells that change. */
   cells?: { cell: string; before?: string | null; after?: string | null }[];
   /** The sheet range ("Budget!B4:D9"). */
@@ -4779,6 +5058,8 @@ export interface EventPreviewProps extends BaseProps {
   conflicts?: { title: string; start: Date | string | number; end?: Date | string | number }[];
   /** The invitation or description text. */
   text?: string;
+  /** More facts after when, place and calendar (organizer, video link, reminder). */
+  facts?: KeyValueItem[];
   warnings?: ReactNode[];
 }
 export interface MoneyBooking {
@@ -4786,7 +5067,13 @@ export interface MoneyBooking {
   date?: ReactNode;
   text: ReactNode;
   account?: ReactNode;
+  /** The gross amount of the booking. */
   amount: number;
+  /** Net and tax: with either on any booking the table shows Net and Tax columns, summed too. */
+  net?: number;
+  tax?: number;
+  /** A line under the text: category, project, cost centre. */
+  meta?: ReactNode;
 }
 export interface MoneyPreviewProps extends BaseProps {
   title?: ReactNode;
@@ -4806,6 +5093,8 @@ export interface MoneyPreviewProps extends BaseProps {
   stepUp?: boolean;
   facts?: KeyValueItem[];
   warnings?: ReactNode[];
+  /** Accessible name of the bookings table (default the `title` when it is a string, else "Bookings"). */
+  label?: string;
 }
 
 /* ── Infrastructure (infra.tsx) ── */
@@ -4913,6 +5202,8 @@ export interface ComposerDictation {
   state?: "starting" | "listening" | "stopping";
   /** Why dictation stopped ("No microphone"), shown as the hint. */
   error?: string;
+  /** The field is read-only while dictation is active (your app writes the words into `value`). */
+  lockField?: boolean;
 }
 export interface ChatThreadProps extends BaseProps {
   children?: ReactNode;
@@ -5151,6 +5442,17 @@ export interface EventInviteProps extends BaseProps {
   onRemove?: () => void;
   /** A reply is being sent: buttons wait. */
   busy?: boolean;
+  /**
+   * The calendars "Add to calendar" can put it in; with two or more (not read-only) a picker
+   * shows beside the button.
+   */
+  calendars?: CalendarDef[];
+  /** The picked calendar (controlled, with `onCalendarChange`). */
+  calendarId?: string;
+  defaultCalendarId?: string;
+  onCalendarChange?: (id: string) => void;
+  /** A hint line under the time, e.g. "The time zone was guessed from the sender". */
+  note?: ReactNode;
 }
 
 /* ── Webmail (webmail.tsx) ── */
@@ -5258,6 +5560,13 @@ export interface MailComposerProps extends BaseProps {
   autoFocus?: boolean;
   /** More controls in the footer. */
   footer?: ReactNode;
+  /**
+   * Above the fields: e.g. the `ApprovalCard` of an agent's draft (the draft is in the composer,
+   * A–D sit above it), or a note on where the reply goes.
+   */
+  before?: ReactNode;
+  /** A "…" menu in the head: print, download as .eml, save to your drive … */
+  menuItems?: (MenuItem | "-")[];
 }
 export interface MailFolder {
   id: string;
@@ -5285,6 +5594,10 @@ export interface MailFoldersProps extends BaseProps {
   onDelete?: (id: string) => void;
   /** Empty trash or junk (after a confirmation). */
   onEmpty?: (id: string) => void;
+  /** More items in a folder's "…" menu (rules for this folder, out-of-office reply …). */
+  folderMenu?: (folder: MailFolder) => (MenuItem | "-")[];
+  /** Under the folders: a status line ("Out-of-office reply on"), a storage meter … */
+  footer?: ReactNode;
   linkAs?: ElementType;
   /** Accessible name of the navigation (default "Folders"). */
   label?: string;
@@ -5339,6 +5652,10 @@ export interface MailRulesEditorProps extends BaseProps {
   /** Shows "Save rules". */
   onSave?: (rules: MailRule[]) => void;
   saving?: boolean;
+  /** Above the rules (a note on what rules do, the mailbox they belong to). */
+  before?: ReactNode;
+  /** More controls next to "Save rules". */
+  footer?: ReactNode;
 }
 export interface AutoReplyValue {
   enabled: boolean;
@@ -5354,6 +5671,10 @@ export interface AutoReplyEditorProps extends BaseProps {
   onChange?: (value: AutoReplyValue) => void;
   onSave?: (value: AutoReplyValue) => void;
   saving?: boolean;
+  /** Above the fields (the mailbox it is for, a note). */
+  before?: ReactNode;
+  /** More controls next to "Save". */
+  footer?: ReactNode;
 }
 export interface MailRoute {
   address: string;
@@ -5404,6 +5725,14 @@ export interface FileBrowserFolder {
   id: string;
   name: string;
   children?: FileBrowserFolder[];
+  /** With `loadFolders`: `false` when it has no subfolders (no "Open" step in the picker). */
+  hasChildren?: boolean;
+}
+/** A "New" entry of `FileBrowser` beside "New folder" (a document, a sheet, from a template). */
+export interface FileBrowserCreateAction {
+  label: string;
+  icon?: IconName;
+  onSelect: () => void;
 }
 export interface FileBrowserUpload {
   id: string;
@@ -5458,10 +5787,20 @@ export interface FileBrowserProps extends BaseProps {
   onCancelUpload?: (id: string) => void;
   onCreateFolder?: (name: string) => void | Promise<void>;
   onRename?: (id: string, name: string) => void | Promise<void>;
-  /** With `folders`: Move opens a folder picker. */
+  /** With `folders` or `loadFolders`: Move opens a folder picker. */
   onMove?: (ids: string[], folderId: string) => void | Promise<void>;
   /** The folder tree for the move picker. */
   folders?: FileBrowserFolder[];
+  /**
+   * The move picker loads folders on demand instead (a shared drive with thousands): the top
+   * level with `null`, then the subfolders of each folder opened. Wins over `folders`.
+   */
+  loadFolders?: (parentId: string | null) => Promise<FileBrowserFolder[]> | FileBrowserFolder[];
+  /**
+   * More ways to create beside "New folder" ("New document", "New sheet", a template): the
+   * toolbar shows one "New" menu with them.
+   */
+  createActions?: FileBrowserCreateAction[];
   onTrash?: (ids: string[]) => void | Promise<void>;
   onDownload?: (ids: string[]) => void;
   /** Folders before files (default true). */

@@ -18,3 +18,6 @@ Actions, on hover and focus (always on touch screens and on the last answer):
 - Images show as thumbnails that open the file, other files as chips with a download link.
 - "Dictated" and "In voice conversation" mark how a message came in.
 - `RichText` and `CodeBlock` are exported on their own for docs, notes and logs.
+
+- `authorRole` beside the name ("Lead", "Support"); `traceHref` (or `onTrace`, `traceLabel`) puts a
+  "Trace" link next to the time; `domId` sets the element's id for deep links (`#m-42`).

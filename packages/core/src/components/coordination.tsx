@@ -136,6 +136,50 @@ function pointAt(pts: Pt[], t: number): Pt {
 
 const STATUS_OF = (n: AgentNetworkNode) => n.status || "idle";
 
+function find(n: AgentNetworkNode, id: string): AgentNetworkNode | undefined {
+  if (n.id === id) return n;
+  for (const c of n.children || []) {
+    const hit = find(c, id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/** Parent ids and the number of agents below each node, for the whole tree. */
+function treeIndex(root: AgentNetworkNode) {
+  const parent = new Map<string, string | null>();
+  const below = new Map<string, number>();
+  const depth = new Map<string, number>();
+  const walk = (n: AgentNetworkNode, up: string | null, d: number): number => {
+    parent.set(n.id, up);
+    depth.set(n.id, d);
+    let count = 0;
+    for (const c of n.children || []) count += 1 + walk(c, n.id, d + 1);
+    below.set(n.id, count);
+    return count;
+  };
+  walk(root, null, 0);
+  return { parent, below, depth };
+}
+
+/** The tree without the agents of folded leads. */
+function pruned(n: AgentNetworkNode, folded: Set<string>): AgentNetworkNode {
+  if (!n.children?.length) return n;
+  if (folded.has(n.id)) return { ...n, children: undefined };
+  return { ...n, children: n.children.map((c) => pruned(c, folded)) };
+}
+
+/** The leads that start folded: `collapsed` on the node, or every lead with `defaultCollapsed`. */
+function initialFolds(root: AgentNetworkNode, all: boolean): string[] {
+  const out: string[] = [];
+  const walk = (n: AgentNetworkNode, d: number) => {
+    if (n.children?.length && (n.collapsed ?? (all && d > 0))) out.push(n.id);
+    for (const c of n.children || []) walk(c, d + 1);
+  };
+  walk(root, 0);
+  return out;
+}
+
 function flatten(n: AgentNetworkNode, depth = 0, out: [AgentNetworkNode, number][] = []) {
   out.push([n, depth]);
   for (const c of n.children || []) flatten(c, depth + 1, out);
@@ -165,11 +209,33 @@ export function AgentNetwork(p: AgentNetworkProps) {
   const Link = useLinkAs(p.linkAs);
   const [boxRef, width] = useWidth<HTMLDivElement>(undefined, 720);
   const layout = p.layout === "auto" || !p.layout ? (width < 560 ? "list" : "graph") : p.layout;
-  const placed = React.useMemo(() => layoutAgentNetwork(p.root), [p.root]);
+  // folded leads hide their agents; the tree that is drawn leaves them out
+  const index = React.useMemo(() => treeIndex(p.root), [p.root]);
+  const [startFolds] = React.useState(() => initialFolds(p.root, !!p.defaultCollapsed));
+  const [foldList, setFoldList] = useControlled<string[]>(
+    p.collapsed,
+    startFolds,
+    p.onCollapsedChange,
+  );
+  const folds = React.useMemo(() => new Set(foldList), [foldList]);
+  const shown = React.useMemo(() => pruned(p.root, folds), [p.root, folds]);
+  const placed = React.useMemo(() => layoutAgentNetwork(shown), [shown]);
+  const toggleFold = (id: string) =>
+    setFoldList(folds.has(id) ? foldList.filter((x) => x !== id) : [...foldList, id]);
+  /** The node a hidden agent is drawn as: its nearest shown lead. */
+  const shownAs = React.useCallback(
+    (id: string): string => {
+      let cur: string | null | undefined = id;
+      while (cur != null && !placed.nodes.has(cur)) cur = index.parent.get(cur);
+      return cur ?? id;
+    },
+    [placed, index],
+  );
+  const minZoom = p.minZoom ?? 0.3;
   const [selected, setSelected] = useControlled<string | null>(
     p.selected,
     p.defaultSelected ?? null,
-    p.onSelect ? (id) => p.onSelect?.(id ? placed.nodes.get(id)?.node || null : null) : undefined,
+    p.onSelect ? (id) => p.onSelect?.(id ? find(p.root, id) || null : null) : undefined,
   );
   const sel = selected ? placed.nodes.get(selected)?.node : undefined;
 
@@ -179,25 +245,60 @@ export function AgentNetwork(p: AgentNetworkProps) {
   const fit = React.useCallback(() => {
     const w = placed.width + PAD * 2;
     const h = placed.height + PAD * 2;
-    const k = Math.min(1.2, Math.max(0.3, Math.min(width / w, height / h)));
-    setView({ x: (width - w * k) / 2, y: (height - h * k) / 2, k });
-  }, [placed.width, placed.height, width, height]);
+    const k = Math.min(1.2, Math.max(minZoom, Math.min(width / w, height / h)));
+    // too tall at the smallest zoom: start at the top, where the orchestrator is
+    setView({ x: (width - w * k) / 2, y: h * k > height ? 0 : (height - h * k) / 2, k });
+  }, [placed.width, placed.height, width, height, minZoom]);
   React.useEffect(() => {
     fit();
   }, [fit]);
   const zoom = (factor: number, cx = width / 2, cy = height / 2) =>
     setView((v) => {
-      const k = Math.min(2.5, Math.max(0.25, v.k * factor));
+      const k = Math.min(2.5, Math.max(p.minZoom ?? 0.25, v.k * factor));
       return { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k };
     });
+  /** Keeps a stage larger than the viewport from leaving a gap; a smaller one stays put. */
+  const clampView = (v: { x: number; y: number; k: number }) => {
+    const w = (placed.width + PAD * 2) * v.k;
+    const h = (placed.height + PAD * 2) * v.k;
+    const cl = (pos: number, size: number, box: number, cur: number) =>
+      size > box ? Math.min(0, Math.max(box - size, pos)) : cur;
+    return { ...v, x: cl(v.x, w, width, view.x), y: cl(v.y, h, height, view.y) };
+  };
+  /** Pans a focused node into view (keyboard users cannot drag). */
+  const reveal = (pl: Placed) => {
+    const k = view.k;
+    const x0 = view.x + (pl.x + PAD) * k;
+    const y0 = view.y + (pl.y + PAD) * k;
+    const x1 = x0 + NODE_W * k;
+    const y1 = y0 + NODE_H * k;
+    let dx = 0;
+    let dy = 0;
+    if (x0 < 0) dx = -x0 + 8;
+    else if (x1 > width) dx = width - x1 - 8;
+    if (y0 < 0) dy = -y0 + 8;
+    else if (y1 > height) dy = height - y1 - 8;
+    if (dx || dy) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+  };
   const drag = React.useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    // pinch on a trackpad and Ctrl/⌘ + wheel zoom; a plain wheel keeps scrolling the page
+    // pinch on a trackpad and Ctrl/⌘ + wheel zoom; a plain wheel scrolls the stage while it is
+    // larger than the viewport, then the page
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        const next = clampView({
+          ...view,
+          x: view.x - (e.shiftKey ? e.deltaY : e.deltaX),
+          y: view.y - (e.shiftKey ? 0 : e.deltaY),
+        });
+        if (Math.abs(next.x - view.x) < 0.5 && Math.abs(next.y - view.y) < 0.5) return;
+        e.preventDefault();
+        setView(next);
+        return;
+      }
       e.preventDefault();
       const r = el.getBoundingClientRect();
       zoom(Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top);
@@ -220,25 +321,31 @@ export function AgentNetwork(p: AgentNetworkProps) {
     if (!fresh.length) return;
     for (const h of fresh) seen.current.add(h.id);
     const now = performance.now();
-    if (motion === "off" || layout === "list") {
+    // a hidden agent is drawn as its lead, so its packets travel there
+    const ends = (h: AgentNetworkHandoff) => [shownAs(h.from), shownAs(h.to)] as const;
+    const still = fresh.filter((h) => ends(h)[0] === ends(h)[1]);
+    if (motion === "off" || layout === "list" || still.length) {
       // no travelling dot: the receiver is marked for a moment instead
       setReceived((r) => {
         const next = { ...r };
-        for (const h of fresh) next[h.to] = now;
+        for (const h of motion === "off" || layout === "list" ? fresh : still)
+          next[ends(h)[1]] = now;
         return next;
       });
-      return;
+      if (motion === "off" || layout === "list") return;
     }
     setPackets((ps) => [
       ...ps,
       ...fresh.flatMap((h: AgentNetworkHandoff, i) => {
-        const pts = handoffPath(placed.nodes, h.from, h.to);
+        const [from, to] = ends(h);
+        if (from === to) return [];
+        const pts = handoffPath(placed.nodes, from, to);
         if (pts.length < 2) return [];
         const ms = Math.min(2400, 700 + pts.length * 90);
         return [{ key: h.id, label: h.label, pts, start: now + i * 120, ms }];
       }),
     ]);
-  }, [p.handoffs, p.animateInitial, placed, motion, layout]);
+  }, [p.handoffs, p.animateInitial, placed, motion, layout, shownAs]);
   // received marks fade after a moment
   React.useEffect(() => {
     const ids = Object.keys(received);
@@ -259,7 +366,7 @@ export function AgentNetwork(p: AgentNetworkProps) {
           const next = { ...r };
           for (const k of done) {
             const h = (p.handoffs || []).find((x) => x.id === k.key);
-            if (h) next[h.to] = now;
+            if (h) next[shownAs(h.to)] = now;
           }
           return next;
         });
@@ -270,16 +377,41 @@ export function AgentNetwork(p: AgentNetworkProps) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [packets, p.handoffs]);
+  }, [packets, p.handoffs, shownAs]);
 
   const statusWord = (n: AgentNetworkNode) =>
     n.statusLabel || t.agentNetworkStatus[STATUS_OF(n)] || STATUS_OF(n);
   // the visible name and project start the accessible name; status and approvals follow
   const srStatus = (n: AgentNetworkNode) =>
     ", " +
-    [statusWord(n), n.approvals ? t.approvalsWaiting(n.approvals) : null]
+    [
+      statusWord(n),
+      n.approvals ? t.approvalsWaiting(n.approvals) : null,
+      folds.has(n.id) && index.below.get(n.id) ? t.hiddenAgents(index.below.get(n.id)!) : null,
+    ]
       .filter(Boolean)
       .join(", ");
+
+  // the fold switch of a lead: "+12" while folded, "−" while open
+  const foldButton = (n: AgentNetworkNode, style?: React.CSSProperties) => {
+    const count = index.below.get(n.id) || 0;
+    if (!count || index.parent.get(n.id) == null) return null;
+    const folded = folds.has(n.id);
+    return (
+      <button
+        key={n.id + "-fold"}
+        type="button"
+        className={cx("tf-agentnet-fold", folded && "folded")}
+        style={style}
+        aria-expanded={!folded}
+        aria-label={folded ? t.showAgents(count, n.name) : t.hideAgents(n.name)}
+        title={folded ? t.showAgents(count, n.name) : t.hideAgents(n.name)}
+        onClick={() => toggleFold(n.id)}
+      >
+        {folded ? <span aria-hidden>+{count}</span> : <Icon name="minus" size={12} />}
+      </button>
+    );
+  };
 
   const details = sel && (
     <div className="tf-agentnet-details" role="region" aria-label={sel.name}>
@@ -327,31 +459,34 @@ export function AgentNetwork(p: AgentNetworkProps) {
         role="group"
       >
         <ul className="tf-agentnet-list">
-          {flatten(p.root).map(([n, depth]) => (
+          {flatten(shown).map(([n, depth]) => (
             <li key={n.id} style={{ "--depth": depth } as React.CSSProperties}>
-              <button
-                type="button"
-                className={cx(
-                  "tf-agentnet-row",
-                  selected === n.id && "on",
-                  received[n.id] && "received",
-                )}
-                aria-expanded={selected === n.id}
-                onClick={() => setSelected(selected === n.id ? null : n.id)}
-              >
-                <NodeMark node={n} size={28} />
-                <span className="tf-option-text">
-                  <b>{n.name}</b>
-                  {n.project && <small>{n.project}</small>}
-                </span>
-                <span className="tf-sr-only">{srStatus(n)}</span>
-                {n.approvals ? (
-                  <span className="tf-agentnet-beacon" aria-hidden>
-                    {n.approvals}
+              <div className="tf-agentnet-line">
+                <button
+                  type="button"
+                  className={cx(
+                    "tf-agentnet-row",
+                    selected === n.id && "on",
+                    received[n.id] && "received",
+                  )}
+                  aria-expanded={selected === n.id}
+                  onClick={() => setSelected(selected === n.id ? null : n.id)}
+                >
+                  <NodeMark node={n} size={28} />
+                  <span className="tf-option-text">
+                    <b>{n.name}</b>
+                    {n.project && <small>{n.project}</small>}
                   </span>
-                ) : null}
-                <StatusShape status={STATUS_OF(n)} />
-              </button>
+                  <span className="tf-sr-only">{srStatus(n)}</span>
+                  {n.approvals ? (
+                    <span className="tf-agentnet-beacon" aria-hidden>
+                      {n.approvals}
+                    </span>
+                  ) : null}
+                  <StatusShape status={STATUS_OF(n)} />
+                </button>
+                {foldButton(n)}
+              </div>
               {selected === n.id && details}
             </li>
           ))}
@@ -447,6 +582,7 @@ export function AgentNetwork(p: AgentNetworkProps) {
                 data-status={STATUS_OF(n)}
                 style={{ left: pl.x + PAD, top: pl.y + PAD, width: NODE_W, height: NODE_H }}
                 aria-pressed={selected === n.id}
+                onFocus={() => reveal(pl)}
                 onClick={() => setSelected(selected === n.id ? null : n.id)}
               >
                 <NodeMark node={n} size={32} />
@@ -464,6 +600,9 @@ export function AgentNetwork(p: AgentNetworkProps) {
               </button>
             );
           })}
+          {[...placed.nodes.values()].map((pl) =>
+            foldButton(pl.node, { left: pl.x + PAD + NODE_W / 2, top: pl.y + PAD + NODE_H }),
+          )}
           {packets.map((k) => {
             if (!k.label) return null;
             const tt = Math.max(0, Math.min(1, (now - k.start) / k.ms));
@@ -517,8 +656,9 @@ export function AgentNetwork(p: AgentNetworkProps) {
           packets
             .map((k) => {
               const h = (p.handoffs || []).find((x) => x.id === k.key);
-              const from = h && placed.nodes.get(h.from)?.node.name;
-              const to = h && placed.nodes.get(h.to)?.node.name;
+              const from =
+                h && (find(p.root, h.from) ?? placed.nodes.get(shownAs(h.from))?.node)?.name;
+              const to = h && (find(p.root, h.to) ?? placed.nodes.get(shownAs(h.to))?.node)?.name;
               return from && to ? t.handoffAnnounce(from, to, k.label) : "";
             })
             .join(" ")}

@@ -1,53 +1,31 @@
 import * as React from "react";
 import { cx } from "../cx.js";
+import { useStrings } from "../context.js";
+import { SYSTEM_STRINGS } from "../strings.js";
 import { Button, TintIcon } from "./foundation.js";
 import type { AuthCardProps, IconName, StatusScreenProps, Tint } from "./types.js";
 
 /* ── System screens ── */
+const STATUS_ART: Record<string, [IconName, Tint]> = {
+  "404": ["search", "sky"],
+  "500": ["x", "blush"],
+  maintenance: ["settings", "butter"],
+  offline: ["globe", "lilac"],
+  "403": ["lock", "lilac"],
+};
+
 export function StatusScreen(p: StatusScreenProps) {
+  const t = useStrings(SYSTEM_STRINGS);
   const code = p.code || "404";
-  const d: [string | undefined, string | undefined, IconName, Tint] = (
-    {
-      "404": [
-        "Page not found",
-        "The link may be old, or the page moved. Nothing is broken on your side.",
-        "search",
-        "sky",
-      ],
-      "500": [
-        "Something broke on our side",
-        "We’ve been notified and are on it. Your data is safe; try again in a minute.",
-        "x",
-        "blush",
-      ],
-      maintenance: [
-        "Back in a few minutes",
-        "We’re upgrading the database. Everything you saved is safe.",
-        "settings",
-        "butter",
-      ],
-      offline: [
-        "You’re offline",
-        "Changes are kept on this device and sync when you’re back.",
-        "globe",
-        "lilac",
-      ],
-      "403": [
-        "You don’t have access",
-        "Ask a workspace owner to invite you to this area.",
-        "lock",
-        "lilac",
-      ],
-    } as Record<string, [string, string, IconName, Tint]>
-  )[code] || [p.title, p.text, "sparkle", "sky"];
+  const art = STATUS_ART[code] || ["sparkle", "sky"];
   return (
     <div style={p.style} className={cx("tf-status-screen", p.className)}>
       <div className="tf-status-art" aria-hidden>
         {/^\d+$/.test(code) && <span className="tf-status-code">{code}</span>}
-        <TintIcon icon={p.icon || d[2]} tint={p.tint || d[3]} size={56} />
+        <TintIcon icon={p.icon || art[0]} tint={p.tint || art[1]} size={56} />
       </div>
-      <h1>{p.title || d[0]}</h1>
-      <p>{p.text || d[1]}</p>
+      <h1>{p.title || t.statusTitles[code]}</h1>
+      <p>{p.text || t.statusTexts[code]}</p>
       {p.extra}
       <div
         className="tf-row"
@@ -57,21 +35,21 @@ export function StatusScreen(p: StatusScreenProps) {
       >
         {p.actions || [
           <Button key="h" icon="home" onClick={p.onHome}>
-            {"Back to overview"}
+            {t.backToOverview}
           </Button>,
           <Button key="s" variant="secondary" icon="mail" onClick={p.onContact}>
-            {"Contact support"}
+            {t.contactSupport}
           </Button>,
         ]}
       </div>
-      {p.reference && <span className="tf-status-ref">{`Reference ${p.reference}`}</span>}
+      {p.reference && <span className="tf-status-ref">{t.statusReference(p.reference)}</span>}
     </div>
   );
 }
 
 export function AuthCard(p: AuthCardProps) {
-  return (
-    <div style={p.style} className={cx("tf-auth", p.className)}>
+  const card = (
+    <div style={p.aside ? undefined : p.style} className={cx("tf-auth", !p.aside && p.className)}>
       {p.brand && (
         <div className="tf-auth-brand">
           <span className="tf-brand-word">{p.brand}</span>
@@ -90,6 +68,14 @@ export function AuthCard(p: AuthCardProps) {
       </div>
       {p.children}
       {p.foot && <div className="tf-auth-foot">{p.foot}</div>}
+    </div>
+  );
+  if (!p.aside) return card;
+  // the brand panel beside the form (above it on phones)
+  return (
+    <div style={p.style} className={cx("tf-auth-split", p.className)}>
+      <aside className="tf-auth-aside">{p.aside}</aside>
+      {card}
     </div>
   );
 }

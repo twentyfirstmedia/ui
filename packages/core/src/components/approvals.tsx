@@ -2,13 +2,13 @@
 import * as React from "react";
 import { cx } from "../cx.js";
 import { useFormat, useLinkAs, useStrings } from "../context.js";
-import { useControlled } from "../hooks.js";
+import { useControlled, useId, useWidth } from "../hooks.js";
 import { APPROVALS_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
 import { StatusShape } from "./status.js";
 import { Badge, Button } from "./foundation.js";
 import { Alert, EmptyState } from "./feedback.js";
-import { Segmented } from "./forms.js";
+import { RadioGroup, Segmented } from "./forms.js";
 import { SelectMenu } from "./select-menu.js";
 import type {
   ApprovalCardProps,
@@ -61,6 +61,7 @@ export function ApprovalCard(p: ApprovalCardProps) {
   const open = React.useState<ApprovalKey | null>(null),
     txt = React.useState(""),
     ref = React.useRef<HTMLDivElement>(null);
+  const [choice, setChoice] = React.useState<string | undefined>(undefined);
   const [pending, setPending] = React.useState<ApprovalKey | null>(null);
   const [failed, setFailed] = React.useState<{ key: ApprovalKey; text?: string } | null>(null);
   const [local, setLocal] = React.useState<ApprovalDecision | null>(null);
@@ -86,24 +87,37 @@ export function ApprovalCard(p: ApprovalCardProps) {
               key: "C",
             }
           : local;
+  const panel = (o: ApprovalOption) => !!(o.input || o.choices?.length);
   function decide(o: ApprovalOption) {
     if (busy) return;
-    if (o.input && open[0] !== o.key) {
-      open[1](o.key);
-      txt[1]("");
+    // the app's own editor instead of the inline field
+    if (o.onSelect) {
+      o.onSelect();
       return;
     }
-    if (o.input && !txt[0].trim()) return;
-    const text = o.input ? txt[0].trim() : undefined;
+    if (panel(o) && open[0] !== o.key) {
+      open[1](o.key);
+      txt[1]("");
+      setChoice(undefined);
+      return;
+    }
+    const picked = o.choices?.length ? (open[0] === o.key ? choice : undefined) : undefined;
+    if (o.choices?.length && !picked && !txt[0].trim()) return;
+    if (o.input && !o.choices?.length && !txt[0].trim()) return;
+    const text = o.input && txt[0].trim() ? txt[0].trim() : undefined;
     setFailed(null);
     const done = (settled: boolean) => {
       open[1](null);
       if (settled && p.decision === undefined && p.state === undefined)
-        setLocal({ key: o.key, text });
+        setLocal({ key: o.key, text, choice: picked });
     };
     let r: unknown;
     try {
-      r = p.onDecide && p.onDecide(o.key, text);
+      r =
+        p.onDecide &&
+        (picked !== undefined
+          ? p.onDecide(o.key, text, { choice: picked })
+          : p.onDecide(o.key, text));
     } catch {
       setFailed({ key: o.key });
       return;
@@ -156,6 +170,7 @@ export function ApprovalCard(p: ApprovalCardProps) {
         <b>{t.decidedAs(o.key, o.label)}</b>
         {p.title && <span className="tf-approval-done-what">{p.title}</span>}
         <span className="tf-approval-done-by">{[d.by, d.at].filter(Boolean).join(" · ")}</span>
+        {d.choice && <span className="tf-approval-done-note">{d.choice}</span>}
         {d.text && <span className="tf-approval-done-note">{"“" + d.text + "”"}</span>}
       </div>
     );
@@ -172,7 +187,7 @@ export function ApprovalCard(p: ApprovalCardProps) {
       tabIndex={0}
       onKeyDown={key}
       role="group"
-      aria-label={typeof p.title === "string" ? p.title : undefined}
+      aria-label={p.label ?? (typeof p.title === "string" ? p.title : undefined)}
       aria-busy={busy ? true : undefined}
     >
       <div className="tf-approval-top">
@@ -246,7 +261,8 @@ export function ApprovalCard(p: ApprovalCardProps) {
                 disabled={!!busy}
                 aria-busy={isBusy || undefined}
                 aria-keyshortcuts={o.key}
-                aria-expanded={o.input ? open[0] === o.key : undefined}
+                aria-expanded={panel(o) && !o.onSelect ? open[0] === o.key : undefined}
+                aria-haspopup={o.onSelect ? "dialog" : undefined}
               >
                 {isBusy ? (
                   <span className="tf-approval-spin" aria-hidden="true">
@@ -255,35 +271,56 @@ export function ApprovalCard(p: ApprovalCardProps) {
                 ) : (
                   <kbd>{o.key}</kbd>
                 )}
-                <span>{isBusy && key ? t.confirmWithPasskey : o.label}</span>
+                {o.sub ? (
+                  <span className="tf-approval-opt-text">
+                    <span>{isBusy && key ? t.confirmWithPasskey : o.label}</span>
+                    <small className="tf-approval-opt-sub">{o.sub}</small>
+                  </span>
+                ) : (
+                  <span>{isBusy && key ? t.confirmWithPasskey : o.label}</span>
+                )}
                 {key && !isBusy && (
                   <small className="tf-approval-key">
                     <Icon name="key" size={12} />
                     <span className="tf-approval-key-text">{t.needsPasskey}</span>
                   </small>
                 )}
-                {o.input && open[0] !== o.key && <Icon name="chevronRight" size={14} />}
+                {(panel(o) || o.onSelect) && open[0] !== o.key && (
+                  <Icon name="chevronRight" size={14} />
+                )}
               </button>
-              {o.input && open[0] === o.key && (
+              {panel(o) && !o.onSelect && open[0] === o.key && (
                 <div className="tf-approval-input tf-in">
-                  <textarea
-                    className="tf-input"
-                    rows={2}
-                    autoFocus
-                    aria-label={typeof o.input === "string" ? o.input : o.label}
-                    placeholder={
-                      o.placeholder || (typeof o.input === "string" ? o.input : undefined)
-                    }
-                    value={txt[0]}
-                    disabled={!!busy}
-                    onChange={(e) => {
-                      txt[1](e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) decide(o);
-                      if (e.key === "Escape") open[1](null);
-                    }}
-                  />
+                  {o.choices?.length ? (
+                    <RadioGroup
+                      className="tf-approval-choices"
+                      label={t.pickVariant}
+                      hideLabel
+                      options={o.choices}
+                      value={choice ?? ""}
+                      onChange={setChoice}
+                    />
+                  ) : null}
+                  {o.input ? (
+                    <textarea
+                      className="tf-input"
+                      rows={2}
+                      autoFocus
+                      aria-label={typeof o.input === "string" ? o.input : o.label}
+                      placeholder={
+                        o.placeholder || (typeof o.input === "string" ? o.input : undefined)
+                      }
+                      value={txt[0]}
+                      disabled={!!busy}
+                      onChange={(e) => {
+                        txt[1](e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) decide(o);
+                        if (e.key === "Escape") open[1](null);
+                      }}
+                    />
+                  ) : null}
                   <div
                     className="tf-row"
                     style={{
@@ -302,7 +339,9 @@ export function ApprovalCard(p: ApprovalCardProps) {
                     </Button>
                     <Button
                       size="sm"
-                      disabled={!txt[0].trim() || !!busy}
+                      disabled={
+                        (o.choices?.length ? !choice && !txt[0].trim() : !txt[0].trim()) || !!busy
+                      }
                       onClick={() => {
                         decide(o);
                       }}
@@ -378,8 +417,44 @@ export function ApprovalInbox(p: ApprovalInboxProps) {
     f;
   const allLabel = { project: t.allProjects, family: t.allFamilies, agent: t.allAgents };
   const fieldLabel = { project: t.filterProject, family: t.filterFamily, agent: t.filterAgent };
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const [boxRef, width] = useWidth<HTMLDivElement>(undefined, 720);
+  const narrow = width < 560;
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  /** The row element of an item, for focus and scrolling. */
+  const rowOf = (n: ApprovalInboxItem) =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-id]") || []).find(
+      (el) => el.dataset.id === String(n.id),
+    );
+  // J and K from anywhere on the page: select and scroll the row into view, focus stays put
+  const keys = React.useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== "j" && e.key !== "k") return;
+    const el = e.target as HTMLElement | null;
+    if (
+      el &&
+      (el.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
+        listRef.current?.contains(el))
+    )
+      return;
+    const i = items.findIndex((x) => x.id === selected);
+    const n = items[e.key === "j" ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1)];
+    if (!n) return;
+    e.preventDefault();
+    setSelected(n.id);
+    rowOf(n)?.scrollIntoView?.({ block: "nearest" });
+  };
+  React.useEffect(() => {
+    if (!p.globalKeys) return;
+    const on = (e: KeyboardEvent) => keys.current(e);
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, [p.globalKeys]);
   const list = (
     <div
+      ref={listRef}
       className="tf-inbox"
       role="listbox"
       aria-label={p.label || t.approvals}
@@ -389,10 +464,7 @@ export function ApprovalInbox(p: ApprovalInboxProps) {
         const move = (n: ApprovalInboxItem | undefined) => {
           if (!n) return;
           setSelected(n.id);
-          const rows = e.currentTarget.querySelectorAll<HTMLElement>("[data-id]");
-          Array.from(rows)
-            .find((el) => el.dataset.id === String(n.id))
-            ?.focus();
+          rowOf(n)?.focus();
         };
         if (e.key === "j" || e.key === "ArrowDown") {
           e.preventDefault();
@@ -471,8 +543,9 @@ export function ApprovalInbox(p: ApprovalInboxProps) {
               setSelected(x.id);
             },
           };
-          return x.href ? (
-            <Link key={x.id} href={x.href} {...common}>
+          const href = x.href || (narrow ? x.mobileHref : undefined);
+          return href ? (
+            <Link key={x.id} href={href} {...common}>
               {content}
             </Link>
           ) : (
@@ -486,13 +559,34 @@ export function ApprovalInbox(p: ApprovalInboxProps) {
   );
   const bar = which.length > 0 || hasDone;
   const warn = p.escalationWarning !== false && view === "open" && urgent > 0;
-  if (!bar && !warn)
+  const folding = !!p.collapseFilters && narrow && which.length > 0;
+  const activeFilters = which.filter((k) => !!filter[k]).length;
+  const filterId = useId("inbox-filters");
+  // the box is always there with collapseFilters or mobileHref, so the width can be measured
+  const measured = !!p.collapseFilters || all.some((x) => x.mobileHref);
+  if (!bar && !warn && !measured)
     return React.cloneElement(list, {
       style: p.style,
       className: cx("tf-inbox", p.className),
     } as React.HTMLAttributes<HTMLDivElement>);
+  const selects = which.map((k) => (
+    <SelectMenu
+      key={k}
+      size="sm"
+      label={fieldLabel[k]}
+      hideLabel
+      value={filter[k] || ""}
+      onChange={(v) => {
+        setFilter({ ...filter, [k]: v || undefined });
+      }}
+      options={[
+        { value: "", label: allLabel[k] },
+        ...values(k).map((v) => ({ value: v, label: k === "family" ? famLabel(v) : v })),
+      ]}
+    />
+  ));
   return (
-    <div style={p.style} className={cx("tf-inbox-box", p.className)}>
+    <div ref={boxRef} style={p.style} className={cx("tf-inbox-box", p.className)}>
       {bar && (
         <div className="tf-inbox-bar" role="group" aria-label={t.inboxFilters}>
           {hasDone && (
@@ -512,22 +606,26 @@ export function ApprovalInbox(p: ApprovalInboxProps) {
               ]}
             />
           )}
-          {which.map((k) => (
-            <SelectMenu
-              key={k}
+          {folding ? (
+            <Button
               size="sm"
-              label={fieldLabel[k]}
-              hideLabel
-              value={filter[k] || ""}
-              onChange={(v) => {
-                setFilter({ ...filter, [k]: v || undefined });
-              }}
-              options={[
-                { value: "", label: allLabel[k] },
-                ...values(k).map((v) => ({ value: v, label: k === "family" ? famLabel(v) : v })),
-              ]}
-            />
-          ))}
+              variant="secondary"
+              icon="filter"
+              className="tf-inbox-filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls={filterId}
+              onClick={() => setFiltersOpen((o) => !o)}
+            >
+              {t.filterCount(activeFilters, formatNumber(activeFilters))}
+            </Button>
+          ) : (
+            selects
+          )}
+          {folding && filtersOpen && (
+            <div id={filterId} className="tf-inbox-filters">
+              {selects}
+            </div>
+          )}
         </div>
       )}
       {warn && (

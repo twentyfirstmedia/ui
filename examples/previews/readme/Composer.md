@@ -17,3 +17,11 @@ Also here: `PromptStarters`, `ModelPicker`, `AgentStatus`, `UsageMeter`, `AgentM
 - Enter sends, Shift+Enter adds a line; "/" at the start opens commands.
 - Stop must always work: cancel streaming and mark running tools as stopped.
 - Show starters only on an empty conversation, three or four, written as things people actually ask.
+
+- `onSend` may return `false` to keep the text (sending failed), or a promise: the field waits
+  (read-only, Send off) and keeps the text when the promise resolves to `false` or rejects.
+- `dictation.lockField` makes the field read-only while dictation is active, so only your app's
+  words go in.
+- `onVoiceStart()` / `onVoiceEnd(cancelled)`: your app records (e.g. streaming to speech
+  recognition while the person speaks), the kit runs the hold gesture, the timer and "slide to
+  cancel". Reject `onVoiceStart` to show "microphone unavailable". Use instead of `onVoiceMessage`.

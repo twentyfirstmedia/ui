@@ -21,6 +21,11 @@ export default function Preview() {
         onRespond={setReply}
         added={added}
         onAddToCalendar={() => setAdded(true)}
+        calendars={[
+          { id: "work", label: "Work" },
+          { id: "team", label: "Team" },
+        ]}
+        note="Times in your time zone; the invitation came without one."
       />
       <EventInvite
         title="Partner call with Northwind"

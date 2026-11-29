@@ -29,6 +29,8 @@ export interface UIContextValue {
   motion: Motion | undefined;
   /** Locale for formatted numbers and dates (`"en-US"` unless a provider sets one). */
   locale: string;
+  /** IANA time zone every date and time is shown in (undefined: the browser's). */
+  timeZone: string | undefined;
   /** Every provider's `messages`, merged (outer first). Components add their defaults. */
   messages: UIMessages;
   /** Element portals render into (null: document.body). */
@@ -44,6 +46,7 @@ export const UIContext = createContext<UIContextValue>({
   surface: undefined,
   motion: undefined,
   locale: LOCALE,
+  timeZone: undefined,
   messages: {},
   portalRoot: null,
   linkAs: undefined,
@@ -102,32 +105,58 @@ export function useUIStrings(): UIStrings {
 /** `formatNumber`, `formatMoney`, `formatPercent` and `formatDate`, bound to a locale. */
 export interface Formatters {
   locale: string;
+  /** The provider's time zone (undefined: the browser's). */
+  timeZone: string | undefined;
   formatNumber: (v: number, o?: Intl.NumberFormatOptions) => string;
   formatMoney: (v: number, currency?: string | null, o?: Intl.NumberFormatOptions) => string;
   formatPercent: (v: number, o?: Intl.NumberFormatOptions) => string;
+  /** Formats in the provider's time zone unless `o.timeZone` says otherwise. */
   formatDate: (input: Date | string | number, o?: Intl.DateTimeFormatOptions) => string;
   formatRelative: (input: Date | string | number, now?: Date | string | number) => string;
 }
 
 const formatters = new Map<string, Formatters>();
-/** The formatters for a locale (cached, so the functions keep their identity). */
-export function formattersFor(locale: string): Formatters {
-  let f = formatters.get(locale);
+/** The formatters for a locale and time zone (cached, so the functions keep their identity). */
+export function formattersFor(locale: string, timeZone?: string): Formatters {
+  const key = locale + "|" + (timeZone || "");
+  let f = formatters.get(key);
   if (!f) {
     f = {
       locale,
+      timeZone,
       formatNumber: (v, o) => formatNumber(v, o, locale),
       formatMoney: (v, currency, o) => formatMoney(v, currency, o, locale),
       formatPercent: (v, o) => formatPercent(v, o, locale),
-      formatDate: (input, o) => formatDate(input, o, locale),
+      formatDate: timeZone
+        ? (input, o) =>
+            formatDate(
+              input,
+              o && "timeZone" in o
+                ? o
+                : {
+                    ...(o || { day: "2-digit", month: "2-digit", year: "numeric" }),
+                    timeZone,
+                  },
+              locale,
+            )
+        : (input, o) => formatDate(input, o, locale),
       formatRelative: (input, now) => formatRelative(input, now, locale),
     };
-    formatters.set(locale, f);
+    formatters.set(key, f);
   }
   return f;
 }
 
-/** The format helpers in the locale of the nearest `UIProvider` (`"en-US"` without one). */
+/**
+ * The format helpers in the locale and time zone of the nearest `UIProvider` (`"en-US"` and the
+ * browser's zone without one).
+ */
 export function useFormat(): Formatters {
-  return formattersFor(useContext(UIContext).locale);
+  const ui = useContext(UIContext);
+  return formattersFor(ui.locale, ui.timeZone);
+}
+
+/** The time zone of the nearest `UIProvider` (undefined: the browser's). */
+export function useTimeZone(): string | undefined {
+  return useContext(UIContext).timeZone;
 }

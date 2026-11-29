@@ -231,7 +231,10 @@ export function ChangePreview(p: ChangePreviewProps) {
       <Head title={p.title} />
       {p.facts && p.facts.length > 0 && <KeyValue items={p.facts} dense />}
       {rows.length > 0 && (
-        <table className="tf-change-table">
+        <table
+          className="tf-change-table"
+          aria-label={p.label ?? (typeof p.title === "string" ? p.title : undefined)}
+        >
           <thead>
             <tr>
               <th scope="col">{p.fieldHeading || t.previewField}</th>
@@ -243,7 +246,7 @@ export function ChangePreview(p: ChangePreviewProps) {
             {rows.map((f, i) => {
               const changed = (f.before ?? null) !== (f.after ?? null);
               return (
-                <tr key={i} className={changed ? "changed" : undefined}>
+                <tr key={f.id ?? i} className={changed ? "changed" : undefined} data-field={f.id}>
                   <th scope="row">
                     {f.label}
                     {changed && <span className="tf-sr-only">{" · " + t.previewChanged}</span>}
@@ -293,6 +296,7 @@ export function CommandPreview(p: CommandPreviewProps) {
       className={cx("tf-apreview", "tf-cmdpreview", p.risk && "risk-" + p.risk, p.className)}
       style={p.style}
     >
+      <Head title={p.title} icon="terminal" />
       <KeyValue items={kv} dense />
       <div className="tf-apreview-sec">
         <span className="tf-apreview-label">{t.commandLabel}</span>
@@ -413,7 +417,9 @@ export function MessagePreview(p: MessagePreviewProps) {
       )}
       {p.media && (
         <div className="tf-msgpreview-media">
-          {p.media.kind === "image" ? (
+          {p.media.node != null ? (
+            p.media.node
+          ) : !p.media.src ? null : p.media.kind === "image" ? (
             <img src={p.media.src} alt={p.media.alt || ""} />
           ) : (
             <video src={p.media.src} poster={p.media.poster} controls aria-label={p.media.alt} />
@@ -543,9 +549,15 @@ export function DocumentPreview(p: DocumentPreviewProps) {
           }))}
           fieldHeading={t.cellLabel}
           className="tf-docpreview-cells"
+          label={p.label ?? (typeof p.title === "string" ? p.title : t.documentLabel)}
         />
       ) : (
-        <LineDiff before={p.before ?? ""} after={p.after ?? ""} context={p.context} />
+        <LineDiff
+          lines={p.lines}
+          before={p.before ?? ""}
+          after={p.after ?? ""}
+          context={p.context}
+        />
       )}
       <Warnings items={p.warnings} />
     </div>
@@ -581,6 +593,7 @@ export function EventPreview(p: EventPreviewProps) {
           { k: t.eventWhen, v: when },
           ...(p.location != null ? [{ k: t.placeLabel, v: p.location }] : []),
           ...(p.calendar != null ? [{ k: t.calendarLabel, v: p.calendar }] : []),
+          ...(p.facts || []),
         ]}
       />
       {p.guests && p.guests.length > 0 && (
@@ -629,7 +642,13 @@ export function MoneyPreview(p: MoneyPreviewProps) {
   const cur = p.currency || "EUR";
   // money approvals always show the cents: the amount is exactly what moves
   const money = (v: number) => formatMoney(v, cur, { minimumFractionDigits: 2 });
-  const sum = (p.bookings || []).reduce((a, b) => a + b.amount, 0);
+  const books = p.bookings || [];
+  const sum = books.reduce((a, b) => a + b.amount, 0);
+  // net and tax columns once any booking has them
+  const split = books.some((b) => b.net != null || b.tax != null);
+  const netSum = books.reduce((a, b) => a + (b.net ?? 0), 0);
+  const taxSum = books.reduce((a, b) => a + (b.tax ?? 0), 0);
+  const cell = (v: number | undefined) => (v == null ? "" : money(v));
   const facts: KeyValueItem[] = [
     ...(p.recipient ? [{ k: t.recipientLabel, v: p.recipient }] : []),
     ...(p.account != null ? [{ k: t.accountLabel, v: p.account }] : []),
@@ -671,7 +690,31 @@ export function MoneyPreview(p: MoneyPreviewProps) {
       {p.bookings && p.bookings.length > 0 && (
         <div className="tf-apreview-sec">
           <span className="tf-apreview-label">{t.bookingsLabel}</span>
-          <table className="tf-moneypreview-bookings">
+          <table
+            className={cx("tf-moneypreview-bookings", split && "split")}
+            aria-label={p.label ?? (typeof p.title === "string" ? p.title : t.bookingsLabel)}
+          >
+            {split && (
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="tf-sr-only">{t.bookingDate}</span>
+                  </th>
+                  <th scope="col">
+                    <span className="tf-sr-only">{t.bookingText}</span>
+                  </th>
+                  <th scope="col" className="num">
+                    {t.net}
+                  </th>
+                  <th scope="col" className="num">
+                    {t.taxLabel}
+                  </th>
+                  <th scope="col" className="num">
+                    {t.grossLabel}
+                  </th>
+                </tr>
+              </thead>
+            )}
             <tbody>
               {p.bookings.map((b) => (
                 <tr key={b.id}>
@@ -679,7 +722,14 @@ export function MoneyPreview(p: MoneyPreviewProps) {
                   <td>
                     {b.text}
                     {b.account != null && <small className="tf-mono">{b.account}</small>}
+                    {b.meta != null && <small className="tf-moneypreview-meta">{b.meta}</small>}
                   </td>
+                  {split && (
+                    <>
+                      <td className={cx("num", (b.net ?? 0) < 0 && "neg")}>{cell(b.net)}</td>
+                      <td className={cx("num", (b.tax ?? 0) < 0 && "neg")}>{cell(b.tax)}</td>
+                    </>
+                  )}
                   <td className={cx("num", b.amount < 0 && "neg")}>{money(b.amount)}</td>
                 </tr>
               ))}
@@ -689,6 +739,12 @@ export function MoneyPreview(p: MoneyPreviewProps) {
                 <th scope="row" colSpan={2}>
                   {t.totalLabel}
                 </th>
+                {split && (
+                  <>
+                    <td className={cx("num", netSum < 0 && "neg")}>{money(netSum)}</td>
+                    <td className={cx("num", taxSum < 0 && "neg")}>{money(taxSum)}</td>
+                  </>
+                )}
                 <td className={cx("num", sum < 0 && "neg")}>{money(sum)}</td>
               </tr>
             </tfoot>

@@ -2,6 +2,7 @@
 import * as React from "react";
 import { cx } from "../cx.js";
 import { useFormat, useStrings } from "../context.js";
+import { toZoned } from "../format.js";
 import { CONNECTED_DATA_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
 import { registerIcons, type IconName } from "../icons.js";
@@ -425,8 +426,8 @@ export function WorkoutCard(p: WorkoutCardProps) {
 }
 
 const DAY = 86400000;
-function dayStart(v: Date | string | number): number {
-  const d = new Date(v);
+function dayStart(v: Date | string | number, timeZone?: string): number {
+  const d = toZoned(v, timeZone);
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 }
 const CALL_ICON: Record<CallItem["direction"], IconName> = {
@@ -438,18 +439,18 @@ const CALL_ICON: Record<CallItem["direction"], IconName> = {
 /** Your calls, newest first by day: who, which direction, how long, what it was about. */
 export function CallLog(p: CallLogProps) {
   const t = useStrings(CONNECTED_DATA_STRINGS);
-  const { formatDate, locale } = useFormat();
+  const { formatDate, locale, timeZone } = useFormat();
   const now = p.now ?? Date.now();
   const sorted = [...p.calls].sort((a, b) => +new Date(b.at) - +new Date(a.at));
   const groups: { key: number; items: CallItem[] }[] = [];
   for (const c of sorted) {
-    const k = dayStart(c.at);
+    const k = dayStart(c.at, timeZone);
     const last = groups[groups.length - 1];
     if (last && last.key === k) last.items.push(c);
     else groups.push({ key: k, items: [c] });
   }
   const heading = (k: number, sample: CallItem["at"]) => {
-    const diff = Math.round((k - dayStart(now)) / DAY);
+    const diff = Math.round((k - dayStart(now, timeZone)) / DAY);
     if (diff === 0 || diff === -1) {
       try {
         const w = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(diff, "day");
@@ -541,10 +542,10 @@ const RES_TONE = {
 /** A booking or order (stay, flight, train, ride, delivery, ticket) with its time, place, code and status. */
 export function ReservationCard(p: ReservationCardProps) {
   const t = useStrings(CONNECTED_DATA_STRINGS);
-  const { formatDate } = useFormat();
+  const { formatDate, timeZone } = useFormat();
   const day = { weekday: "short", day: "numeric", month: "short" } as const;
   const time = { hour: "numeric", minute: "2-digit" } as const;
-  const sameDay = p.end != null && dayStart(p.start) === dayStart(p.end);
+  const sameDay = p.end != null && dayStart(p.start, timeZone) === dayStart(p.end, timeZone);
   const when =
     p.kind === "stay" && p.end != null
       ? `${formatDate(p.start, day)} – ${formatDate(p.end, day)}`

@@ -56,6 +56,31 @@ function useTight(nav: React.RefObject<HTMLDivElement | null>, key: string) {
   return tight;
 }
 
+/** The brand: a span, or a link (usually home) when it has an address. */
+function Brand(p: {
+  href?: string;
+  label?: string;
+  linkAs?: React.ElementType;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const Link = useLinkAs(p.linkAs);
+  return p.href ? (
+    <Link
+      href={p.href}
+      className={cx("tf-brand", "tf-brand-link", p.className)}
+      aria-label={p.label}
+    >
+      {p.children}
+    </Link>
+  ) : (
+    <span className={cx("tf-brand", p.className)}>
+      {p.children}
+      {p.label && <span className="tf-sr-only">{p.label}</span>}
+    </span>
+  );
+}
+
 const countClass = (tone?: "neutral" | "signal") =>
   cx("tf-nav-count", tone === "signal" && "signal");
 
@@ -68,11 +93,11 @@ export function TopBar(p: TopBarProps) {
   return (
     <nav style={p.style} className={cx("tf-topbar", p.className)} aria-label={t.mainNavigation}>
       {p.brand && (
-        <span className="tf-brand">
+        <Brand href={p.brandHref} label={p.brandHref ? p.brandLabel : undefined} linkAs={p.linkAs}>
           {p.brand}
           {p.brandDot !== false && <span className="tf-brand-dot" aria-hidden />}
           {p.tag && <span className="tf-brand-tag">{p.tag}</span>}
-        </span>
+        </Brand>
       )}
       <div ref={navRef} className={cx("tf-nav", tight && "tight")}>
         {(p.items || []).map((it) => {
@@ -673,12 +698,32 @@ export function AppShell(p: AppShellProps) {
       </>
     ) : null;
 
-  // the tab bar on phones: the first pages, the rest behind "More"
-  const tabCount = p.tabBar ? (typeof p.tabBar === "number" ? p.tabBar : 4) : 0;
+  // the tab bar on phones: the first pages, the rest behind "More" (or the app's own choice)
+  const own = typeof p.tabBar === "object" && p.tabBar ? p.tabBar : null;
+  const tabCount = own
+    ? own.items.length
+    : p.tabBar
+      ? typeof p.tabBar === "number"
+        ? p.tabBar
+        : 4
+      : 0;
+  const pageOf = (e: string | ShellPage): ShellPage | undefined =>
+    typeof e === "string" ? pages.find((pg) => pg.id === e || pg.label === e) : e;
   const top = pages.filter((pg) => !pg.parent);
   const fits = top.length <= tabCount + 1;
-  const tabs = fits ? top : top.slice(0, tabCount);
-  const more = fits ? [] : pages.filter((pg) => !tabs.includes(pg));
+  const tabs: ShellPage[] = own
+    ? own.items.map(pageOf).filter((pg): pg is ShellPage => !!pg)
+    : fits
+      ? top
+      : top.slice(0, tabCount);
+  const tabIds = new Set(tabs.map((pg) => pg.id));
+  const more: ShellPage[] = own
+    ? own.more
+      ? own.more.map(pageOf).filter((pg): pg is ShellPage => !!pg)
+      : pages.filter((pg) => !tabIds.has(pg.id) && !(pg.parent && tabIds.has(pg.parent)))
+    : fits
+      ? []
+      : pages.filter((pg) => !tabs.includes(pg));
   const activeTop = pages.find((pg) => pg.id === active)?.parent ?? active;
   const tabBar = tabCount > 0 && (
     <MobileTabBar
@@ -697,16 +742,39 @@ export function AppShell(p: AppShellProps) {
   );
 
   if (sidebarMode) {
-    const brand = (collapsed: boolean) =>
-      p.workspaces ? (
-        <WorkspaceSwitcher variant="frame" {...p.workspaces} compact={collapsed} />
-      ) : p.brand ? (
-        <span className={cx("tf-brand", collapsed && "tf-brand-mini")}>
-          {collapsed && typeof p.brand === "string" ? p.brand.slice(0, 1) : p.brand}
-          {p.brandDot !== false && <span className="tf-brand-dot" aria-hidden />}
-          {p.tag && !collapsed && <span className="tf-brand-tag">{p.tag}</span>}
-        </span>
-      ) : null;
+    const brandName = p.brandLabel ?? (typeof p.brand === "string" ? p.brand : undefined);
+    const brand = (collapsed: boolean) => {
+      if (p.workspaces)
+        return <WorkspaceSwitcher variant="frame" {...p.workspaces} compact={collapsed} />;
+      if (!p.brand && !p.brandMark) return null;
+      // collapsed: the mark alone (named for screen readers), else the first letter of a name
+      const markOnly = collapsed && p.brandMark != null;
+      return (
+        <Brand
+          href={p.brandHref}
+          linkAs={linkAs}
+          className={cx(collapsed && "tf-brand-mini", markOnly && "tf-brand-markonly")}
+          label={markOnly || p.brandHref ? brandName : undefined}
+        >
+          {markOnly ? (
+            <span className="tf-brand-mark" aria-hidden>
+              {p.brandMark}
+            </span>
+          ) : (
+            <>
+              {p.brandMark != null && (
+                <span className="tf-brand-mark" aria-hidden={brandName ? true : undefined}>
+                  {p.brandMark}
+                </span>
+              )}
+              {collapsed && typeof p.brand === "string" ? p.brand.slice(0, 1) : p.brand}
+              {p.brandDot !== false && <span className="tf-brand-dot" aria-hidden />}
+              {p.tag && !collapsed && <span className="tf-brand-tag">{p.tag}</span>}
+            </>
+          )}
+        </Brand>
+      );
+    };
     const tools = !bar && (p.topExtra || extras);
     return (
       <div
@@ -793,7 +861,20 @@ export function AppShell(p: AppShellProps) {
     >
       {skip}
       <TopBar
-        brand={p.brand}
+        brand={
+          p.brandMark != null && p.brand ? (
+            <>
+              <span className="tf-brand-mark" aria-hidden>
+                {p.brandMark}
+              </span>
+              {p.brand}
+            </>
+          ) : (
+            p.brand || p.brandMark
+          )
+        }
+        brandHref={p.brandHref}
+        brandLabel={p.brandLabel}
         brandDot={p.brandDot}
         tag={p.tag}
         active={active}
