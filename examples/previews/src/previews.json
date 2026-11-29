@@ -1100,7 +1100,7 @@
     "group": "Foundations",
     "width": 960,
     "height": 520,
-    "components": ["Button", "SecretField", "Segmented", "SettingsLayout", "Switch"]
+    "components": ["Button", "SecretField", "Segmented", "SettingsLayout", "SettingsRow", "Switch"]
   },
   {
     "name": "SettingsScreen",

@@ -77,6 +77,30 @@ function App() {
           />
         </ApprovalCard>
       </div>
+      {/* answers of your own: a consequence per answer, B with variants */}
+      <ApprovalCard
+        agent="Atlas"
+        project="Support"
+        family="comms"
+        age="12 min"
+        title="Send the quote to ida@northwind.io"
+        label="Approval needed: send the quote"
+        options={[
+          { key: "A", label: "Yes, as shown", sub: "Sends exactly this mail, once" },
+          {
+            key: "B",
+            label: "Yes, with a change",
+            input: "Anything else to change?",
+            choices: ["Send tomorrow at 9:00", "Send without the attachment"],
+          },
+          { key: "C", label: "No, discard", sub: "Nothing is sent" },
+          { key: "D", label: "Different instruction", input: "What should Atlas do instead?" },
+        ]}
+      >
+        <div className="tf-approval-mail">
+          {"Hi Ida,\n\nthe quote for 40 seats is attached.\n\nMara"}
+        </div>
+      </ApprovalCard>
       <ApprovalCard
         agent="Ledger"
         project="Finance"

@@ -6,7 +6,7 @@ import { useFormat, useLinkAs, useStrings } from "../context.js";
 import { DaySeparator } from "./common.js";
 import { WORKSPACE_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
-import { useScrollFocus, useTrap } from "../hooks.js";
+import { useControlled, useScrollFocus, useTrap } from "../hooks.js";
 import { cx } from "../cx.js";
 import { invoiceTotals } from "../invoice.js";
 import { Avatar, Badge, Button, IconButton, TintIcon } from "./foundation.js";
@@ -22,6 +22,7 @@ import type {
   FlowStep,
   IconName,
   InvoicePreviewProps,
+  NotificationFilter,
   NotificationItem,
   NotificationListProps,
   PaletteItem,
@@ -285,8 +286,20 @@ const dayOf = (d: Date | string | number) => {
 export function NotificationList(p: NotificationListProps) {
   const t = useStrings(WORKSPACE_STRINGS);
   const Link = useLinkAs(p.linkAs);
-  const f = React.useState<"all" | "unread">("all"),
-    items = (p.items || []).filter((n) => p.hideFilter || f[0] === "all" || n.unread);
+  const own = p.filters && p.filters.length ? p.filters : null;
+  const filters: NotificationFilter[] = own ?? [
+    { id: "all", label: t.all },
+    { id: "unread", label: t.unread, match: (n) => !!n.unread },
+  ];
+  const [fid, setFid] = useControlled(
+    p.filter,
+    p.defaultFilter ?? filters[0]!.id,
+    p.onFilterChange,
+  );
+  const current = filters.find((x) => x.id === fid) ?? filters[0]!;
+  const items = (p.items || []).filter(
+    (n) => (p.hideFilter && !own) || !current.match || current.match(n),
+  );
   const note = (n: NotificationItem) => {
     const body = (
       <>
@@ -343,9 +356,10 @@ export function NotificationList(p: NotificationListProps) {
         <div className="tf-notes-filter">
           <Tabs
             block
-            items={[t.all, t.unread]}
-            value={f[0] === "all" ? t.all : t.unread}
-            onChange={(v) => f[1](v === t.unread ? "unread" : "all")}
+            label={t.notificationFilter}
+            items={filters.map((x) => ({ value: x.id, label: x.label, count: x.count }))}
+            value={current.id}
+            onChange={setFid}
           />
         </div>
       )}

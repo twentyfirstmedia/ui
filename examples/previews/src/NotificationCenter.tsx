@@ -14,12 +14,14 @@ const ITEMS: NotificationItem[] = [
     date: "2026-04-16T11:40:00",
     unread: true,
     href: "#approvals",
+    kind: "approval",
   },
   {
     id: 2,
     icon: "bot",
     tint: "lilac",
     title: "Research run finished",
+    kind: "run",
     text: "18 companies, 4 new leads",
     time: "09:05",
     date: "2026-04-16T09:05:00",
@@ -67,6 +69,17 @@ export default function Preview() {
         onOpenChange={setOpen}
         sheet={false}
         side="top"
+        // filters of the app's own, by kind
+        filters={[
+          { id: "all", label: "All" },
+          {
+            id: "approvals",
+            label: "Approvals",
+            match: (n) => n.kind === "approval",
+            count: items.filter((n) => n.kind === "approval").length,
+          },
+          { id: "unread", label: "Unread", match: (n) => !!n.unread },
+        ]}
         onReadAll={() => setItems((all) => all.map((n) => ({ ...n, unread: false })))}
         onOpen={(n) =>
           setItems((all) => all.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))

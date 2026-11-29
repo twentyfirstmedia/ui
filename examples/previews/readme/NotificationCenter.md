@@ -8,3 +8,8 @@ The bell for the top bar: an unread count on it, and behind it the `Notification
 - `hideFilter` drops the "All / Unread" tabs.
 - In `AppShell`, `notifications={{ items, onReadAll }}` puts it at the end of the top bar.
 - The bell's accessible name says how many are unread (`notificationsUnread` in `UIProvider messages`).
+
+- `filters` replaces "All / Unread" with filters of your own, e.g. by kind:
+  `[{ id: "all", label: "All" }, { id: "approvals", label: "Approvals", match: (n) => n.kind === "approval", count: 3 }]`.
+  The first is the default; `filter` / `defaultFilter` / `onFilterChange` control it. Items take a
+  `kind` of your own to match on. Works on `NotificationList` too.

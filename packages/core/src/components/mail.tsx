@@ -1,13 +1,15 @@
 "use client";
 import * as React from "react";
-import { useLinkAs, useStrings } from "../context.js";
+import { useFormat, useLinkAs, useStrings } from "../context.js";
+import { toZoned } from "../format.js";
 import { MAIL_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
 import { cx } from "../cx.js";
 import { useControlled } from "../hooks.js";
 import { Popover } from "./overlays.js";
 import { Checkbox, SearchField } from "./inputs.js";
-import { Avatar, Badge, Button } from "./foundation.js";
+import { Avatar, Badge, Button, IconButton } from "./foundation.js";
+import { Menu } from "./feedback.js";
 import { BulkActionBar } from "./common.js";
 import { AgentMark } from "./chat.js";
 import { TextField } from "./forms.js";
@@ -19,10 +21,57 @@ import type {
   InboxListItem,
   InboxListProps,
   MailThreadProps,
+  MenuItem,
   SignatureEditorProps,
 } from "./types.js";
 
 /* ── Mail ── */
+/** A "…" button with a menu of the app's own actions (used by the mail components). */
+export function MoreMenu(p: {
+  items: (MenuItem | "-")[];
+  label: string;
+  className?: string;
+  align?: "start" | "end";
+}) {
+  if (!p.items.length) return null;
+  return (
+    <Popover
+      className={p.className}
+      align={p.align ?? "end"}
+      width={240}
+      trigger={(s) => (
+        <IconButton
+          icon="more"
+          size="sm"
+          variant="ghost"
+          label={p.label}
+          aria-haspopup="menu"
+          aria-expanded={s.open}
+          onClick={s.toggle}
+        />
+      )}
+    >
+      {(s) => <Menu items={p.items} label={p.label} autoFocus onClose={s.close} />}
+    </Popover>
+  );
+}
+
+/** "09:41" today, "Apr 14" this year, else the date; days in the provider's time zone. */
+function useMailTime(now?: Date | string | number) {
+  const { formatDate, timeZone } = useFormat();
+  return (v: Date | string | number) => {
+    const d = toZoned(v, timeZone);
+    const n = toZoned(now ?? Date.now(), timeZone);
+    const same = (a: Date, b: Date) =>
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+    if (same(d, n)) return formatDate(v, { hour: "numeric", minute: "2-digit" });
+    if (d.getFullYear() === n.getFullYear())
+      return formatDate(v, { day: "numeric", month: "short" });
+    return formatDate(v, { day: "numeric", month: "short", year: "numeric" });
+  };
+}
 export function AccountSwitcher(p: AccountSwitcherProps) {
   const t = useStrings(MAIL_STRINGS);
   const q = React.useState(""),
@@ -112,17 +161,18 @@ export function InboxList(p: InboxListProps) {
     p.defaultChecked || [],
     p.onCheckedChange,
   );
-  const rich = !!(p.selectable || p.onStar || (p.items || []).some((m) => m.href));
+  const when = useMailTime(p.now);
+  const rich = !!(p.selectable || p.onStar || p.rowMenu || (p.items || []).some((m) => m.href));
   const top = (m: InboxListItem) => (
     <>
       <span className="tf-mailrow-top">
         <b>{m.from}</b>
         {m.attachments && <Icon name="paperclip" size={13} label={t.mailHasAttachments} />}
-        <small className="tf-mono">{m.time}</small>
+        <small className="tf-mono">{m.time ?? (m.date !== undefined ? when(m.date) : null)}</small>
       </span>
       <span className="tf-mailrow-subject">{m.subject}</span>
       <span className="tf-mailrow-snippet">{m.snippet}</span>
-      {(m.to || m.tags || m.agent) && (
+      {(m.to || m.tags || m.agent || m.meta != null) && (
         <span className="tf-mailrow-tags">
           {m.to && <span className="tf-mono">{m.to}</span>}
           {m.agent && <Badge tone={m.agent.tone || "highlight"}>{m.agent.label}</Badge>}
@@ -131,6 +181,7 @@ export function InboxList(p: InboxListProps) {
               {tag}
             </Badge>
           ))}
+          {m.meta}
         </span>
       )}
     </>
@@ -233,6 +284,13 @@ export function InboxList(p: InboxListProps) {
                   <Icon name="star" size={16} />
                 </button>
               )}
+              {p.rowMenu && (
+                <MoreMenu
+                  className="tf-mailrow-more"
+                  items={p.rowMenu(m)}
+                  label={t.mailMessageMenu(m.subject)}
+                />
+              )}
             </li>
           );
         })}
@@ -243,15 +301,21 @@ export function InboxList(p: InboxListProps) {
 
 export function MailThread(p: MailThreadProps) {
   const t = useStrings(MAIL_STRINGS);
+  const when = useMailTime();
   const open = React.useState(
     (p.messages || []).length ? [p.messages[p.messages.length - 1].id] : [],
   );
   return (
     <div style={p.style} className={cx("tf-thread", p.className)}>
-      {(p.subject || p.actions) && (
+      {(p.subject || p.actions || p.menuItems) && (
         <div className="tf-thread-head">
           {p.subject && <h3 className="tf-thread-subject">{p.subject}</h3>}
-          {p.actions && <div className="tf-thread-actions">{p.actions}</div>}
+          {(p.actions || (p.menuItems && p.menuItems.length > 0)) && (
+            <div className="tf-thread-actions">
+              {p.actions}
+              {p.menuItems && <MoreMenu items={p.menuItems} label={t.mailThreadMenu} />}
+            </div>
+          )}
         </div>
       )}
       {p.unsubscribe && (
@@ -277,6 +341,7 @@ export function MailThread(p: MailThreadProps) {
           )}
         </div>
       )}
+      {p.before}
       {(p.messages || []).map((m) => {
         const o = open[0].indexOf(m.id) > -1;
         return (
@@ -297,27 +362,55 @@ export function MailThread(p: MailThreadProps) {
                 </b>
                 <small>{o ? m.to : m.snippet}</small>
               </span>
-              <small className="tf-mono">{m.time}</small>
+              <small className="tf-mono">
+                {m.time ?? (m.date !== undefined ? when(m.date) : null)}
+              </small>
             </button>
+            {o && (m.actions || (m.menuItems && m.menuItems.length > 0)) && (
+              <div className="tf-threadmsg-bar">
+                {m.actions}
+                {m.menuItems && <MoreMenu items={m.menuItems} label={t.mailMessageMenu(m.from)} />}
+              </div>
+            )}
             {o && (
               <div className="tf-threadmsg-body">
+                {m.before != null && <div className="tf-threadmsg-before">{m.before}</div>}
                 {m.body}
                 {m.attachments && (
                   <div className="tf-msg-attach">
-                    {m.attachments.map((a) => (
-                      <span key={a.name} className="tf-attach-chip">
-                        <Icon name="paperclip" size={13} />
-                        {a.name}
-                        {a.size && <small>{a.size}</small>}
-                      </span>
-                    ))}
+                    {m.attachments.map((a) => {
+                      const items = p.attachmentMenu?.(a, m) || [];
+                      const chip = (
+                        <>
+                          <Icon name="paperclip" size={13} />
+                          {a.name}
+                          {a.size && <small>{a.size}</small>}
+                        </>
+                      );
+                      return (
+                        <span key={a.name} className="tf-attach-chip">
+                          {a.href ? (
+                            <a href={a.href} className="tf-attach-link">
+                              {chip}
+                            </a>
+                          ) : (
+                            chip
+                          )}
+                          {items.length > 0 && (
+                            <MoreMenu items={items} label={t.mailAttachmentMenu(a.name)} />
+                          )}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
+                {m.after != null && <div className="tf-threadmsg-after">{m.after}</div>}
               </div>
             )}
           </div>
         );
       })}
+      {p.after}
       {p.reply}
     </div>
   );

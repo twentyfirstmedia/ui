@@ -21,6 +21,7 @@ import type {
   MoneyInputProps,
   SecretFieldProps,
   SettingsLayoutProps,
+  SettingsRowProps,
   ShortcutsOverlayProps,
   StatCellProps,
   UptimeBarProps,
@@ -85,7 +86,133 @@ export function CodeViewer(p: CodeViewerProps) {
   return <CodeBlock code={code} lang={p.lang || (typeof p.value === "string" ? "text" : "json")} />;
 }
 
+/** `SecretField writeOnly`: enter once, then only "Stored". */
+function WriteOnlySecret(p: SecretFieldProps) {
+  const t = useStrings(DEVELOPER_STRINGS);
+  const id = useId("secret");
+  const [storedInner, setStored] = React.useState(false);
+  const stored = p.stored ?? storedInner;
+  const [editing, setEditing] = React.useState(false);
+  const [text, setText] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const open = !stored || editing;
+  const save = () => {
+    if (!text || busy) return;
+    setError(null);
+    const done = () => {
+      setText("");
+      setEditing(false);
+      setStored(true);
+    };
+    let r: unknown;
+    try {
+      r = p.onSave?.(text);
+    } catch (e) {
+      setError(typeof e === "string" ? e : t.secretSaveFailed);
+      return;
+    }
+    if (r && typeof (r as Promise<unknown>).then === "function") {
+      setBusy(true);
+      (r as Promise<unknown>).then(
+        () => {
+          setBusy(false);
+          done();
+        },
+        (e: unknown) => {
+          setBusy(false);
+          setError(typeof e === "string" ? e : t.secretSaveFailed);
+        },
+      );
+    } else done();
+  };
+  if (!open)
+    return (
+      <div style={p.style} className={cx("tf-secret", "tf-secret-stored", p.className)}>
+        <Icon name="key" size={15} />
+        <span className="tf-secret-val">
+          <span className="tf-secret-state">
+            <Icon name="check" size={14} />
+            {t.secretStored}
+          </span>
+        </span>
+        {p.meta && <span className="tf-secret-meta">{p.meta}</span>}
+        <span className="tf-row" style={{ flexWrap: "nowrap", gap: 4 }}>
+          {p.onSave && (
+            <Button size="sm" variant="soft" icon="refresh" onClick={() => setEditing(true)}>
+              {t.secretReplace}
+            </Button>
+          )}
+          {p.onRotate && (
+            <Button size="sm" variant="soft" icon="refresh" onClick={p.onRotate}>
+              {t.rotate}
+            </Button>
+          )}
+        </span>
+      </div>
+    );
+  return (
+    <div className={cx("tf-secret-write", p.className)} style={p.style}>
+      <form
+        className="tf-secret tf-secret-entry"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <Icon name="key" size={15} />
+        <input
+          id={id}
+          type="password"
+          className="tf-secret-input tf-mono"
+          aria-label={p.label || t.secretLabel}
+          placeholder={p.placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          value={text}
+          disabled={busy}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? id + "-err" : undefined}
+          onChange={(e) => setText(e.target.value)}
+          onCopy={(e) => e.preventDefault()}
+          onCut={(e) => e.preventDefault()}
+        />
+        {p.meta && <span className="tf-secret-meta">{p.meta}</span>}
+        <span className="tf-row" style={{ flexWrap: "nowrap", gap: 4 }}>
+          {stored && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setText("");
+                setError(null);
+                setEditing(false);
+              }}
+            >
+              {t.cancel}
+            </Button>
+          )}
+          <Button size="sm" type="submit" disabled={!text || busy}>
+            {busy ? t.secretSaving : t.save}
+          </Button>
+        </span>
+      </form>
+      {error && (
+        <p id={id + "-err"} className="tf-secret-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SecretField(p: SecretFieldProps) {
+  if (p.writeOnly) return <WriteOnlySecret {...p} />;
+  return <ShownSecret {...p} />;
+}
+
+function ShownSecret(p: SecretFieldProps) {
   const t = useStrings(DEVELOPER_STRINGS);
   const shown = React.useState(false),
     copied = React.useState(false);
@@ -256,19 +383,29 @@ export function MoneyInput(p: MoneyInputProps) {
   );
 }
 
+/** A row of `SettingsLayout`: what it is (title, text, badge) and its control. */
+export function SettingsRow(p: SettingsRowProps) {
+  return (
+    <section id={p.id} style={p.style} className={cx("tf-settings-row", p.className)}>
+      <div className="tf-settings-label">
+        <b>{p.title}</b>
+        {p.text && <span>{p.text}</span>}
+        {p.badge}
+      </div>
+      <div className="tf-settings-ctl">{p.children}</div>
+    </section>
+  );
+}
+
 export function SettingsLayout(p: SettingsLayoutProps) {
   return (
     <div style={p.style} className={cx("tf-settings", p.className)}>
       {(p.sections || []).map((s, i) => (
-        <section key={s.id || i} className="tf-settings-row">
-          <div className="tf-settings-label">
-            <b>{s.title}</b>
-            {s.text && <span>{s.text}</span>}
-            {s.badge}
-          </div>
-          <div className="tf-settings-ctl">{s.children}</div>
-        </section>
+        <SettingsRow key={s.id || i} title={s.title} text={s.text} badge={s.badge}>
+          {s.children}
+        </SettingsRow>
       ))}
+      {p.children}
       {p.footer && <div className="tf-settings-foot">{p.footer}</div>}
     </div>
   );

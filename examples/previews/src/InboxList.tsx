@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AccountSwitcher, InboxList, MailThread } from "@twentyfirstmedia/ui-core";
+import { AccountSwitcher, Badge, Button, InboxList, MailThread } from "@twentyfirstmedia/ui-core";
 
 const accounts = [
   {
@@ -39,6 +39,12 @@ function App() {
       >
         <AccountSwitcher accounts={accounts} value={a[0]} onChange={a[1]} unread={4} />
         <InboxList
+          // the app's actions per row
+          rowMenu={() => [
+            { label: "Hand to an agent", icon: "bot", onClick: () => {} },
+            { label: "Print", icon: "file", onClick: () => {} },
+            { label: "Download .eml", icon: "download", onClick: () => {} },
+          ]}
           selected={s[0]}
           onOpen={(m) => {
             s[1](m.id);
@@ -64,6 +70,7 @@ function App() {
               subject: "Invoice 2026-0412",
               snippet: "Your invoice is attached.",
               tags: ["Receipt"],
+              meta: <Badge tone="info">In bookkeeping</Badge>,
             },
           ]}
         />
@@ -71,6 +78,20 @@ function App() {
       <div className="tf-panel">
         <MailThread
           subject="Seat upgrade before renewal"
+          actions={
+            <Button size="sm" variant="secondary" icon="bot">
+              Hand to an agent
+            </Button>
+          }
+          menuItems={[
+            { label: "Print", icon: "file", onClick: () => {} },
+            { label: "Download .eml", icon: "download", onClick: () => {} },
+            { label: "Save to drive", icon: "upload", onClick: () => {} },
+          ]}
+          attachmentMenu={() => [
+            { label: "Save to drive", icon: "upload", onClick: () => {} },
+            { label: "Hand to bookkeeping", icon: "card", onClick: () => {} },
+          ]}
           messages={[
             {
               id: 1,

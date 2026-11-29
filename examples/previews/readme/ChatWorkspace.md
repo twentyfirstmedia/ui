@@ -15,3 +15,11 @@ Messenger-style workspace for agents and people: `ChatWorkspace` (list | thread 
 **ChatThread** holds the messages: it follows the newest message while it streams, offers "jump to the latest" when the reader scrolled up, and `jumpTo` (a message `id`) scrolls to a search hit and marks it. **SearchHits** marks the query's words; `onOpen(hit)` with the hit's `messageId` is the jump.
 
 Inside a thread: `DaySeparator` (days and the "New messages" line), `HandoffLine` (agent A → agent B with the reason), `ChatMessage` with `role="system"` or `SystemLine`, `VoiceLog` (a finished voice conversation, folded), `TypingIndicator` and `ReadOnlyBar` (reading along an agent-to-agent conversation, with "Step in").
+
+**With routes**: pass `view` from the route (`/chats` → `"list"`, `/chats/<id>` → `"thread"`) and
+`backButton={false}` when the page has its own way back; the narrow view then follows `view`
+alone. `view="both"` shows the list and the thread one under the other on narrow screens, e.g. the
+list with the search hits while searching (wide screens always show both).
+
+**ChatList** also takes `approvals` per item, `quickFilters` ("Approvals" beside "Unread"),
+`collapsible` groups, `avatars` (a pair) and `badge`; see `ChatList`.

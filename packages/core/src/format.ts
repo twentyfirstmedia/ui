@@ -56,6 +56,79 @@ export function formatDate(
   }
 }
 
+/** The wall clock of a moment in an IANA time zone: year, month (0–11), day, hours … */
+function zonedFields(d: Date, timeZone: string): number[] | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    }).formatToParts(d);
+    const get = (type: string) => Number(parts.find((x) => x.type === type)?.value ?? 0);
+    return [
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour") % 24,
+      get("minute"),
+      get("second"),
+      d.getMilliseconds(),
+    ];
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A moment as the wall clock of `timeZone`, written into a local `Date`: its `getHours()`,
+ * `getDate()` … read the time in that zone, so day and hour arithmetic works there. Format the
+ * result without a `timeZone` option. Without a zone the moment is returned as it is.
+ */
+export function toZoned(input: Date | string | number, timeZone?: string): Date {
+  const d = input instanceof Date ? input : new Date(input);
+  if (!timeZone || Number.isNaN(d.getTime())) return d;
+  const f = zonedFields(d, timeZone);
+  if (!f) return d;
+  return new Date(f[0]!, f[1]!, f[2]!, f[3]!, f[4]!, f[5]!, f[6]!);
+}
+
+/** The reverse of `toZoned`: the moment whose wall clock in `timeZone` is `local`'s fields. */
+export function fromZoned(local: Date, timeZone?: string): Date {
+  if (!timeZone || Number.isNaN(local.getTime())) return local;
+  const want = Date.UTC(
+    local.getFullYear(),
+    local.getMonth(),
+    local.getDate(),
+    local.getHours(),
+    local.getMinutes(),
+    local.getSeconds(),
+    local.getMilliseconds(),
+  );
+  // the zone's offset at the guess, twice, so a guess across a DST change settles
+  let t = want;
+  for (let i = 0; i < 2; i++) {
+    const f = zonedFields(new Date(t), timeZone);
+    if (!f) return local;
+    const seen = Date.UTC(f[0]!, f[1]!, f[2]!, f[3]!, f[4]!, f[5]!, f[6]!);
+    t += want - seen;
+  }
+  return new Date(t);
+}
+
+/** The browser's own time zone (`"Europe/Berlin"`), or undefined where Intl does not say. */
+export function localTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * A moment relative to now, in words: "5 minutes ago", "in 2 hours", "yesterday". Picks the
  * largest unit that fits; pass `now` so server and client render the same text.

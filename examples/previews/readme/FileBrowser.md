@@ -17,3 +17,10 @@ does the uploads; the component shows them and asks.
   ⌘/Ctrl+A selects all, Escape clears the selection.
 - `view`, `selected`, `query` and `preview` work controlled or uncontrolled. Below 560px the toolbar
   wraps, the grid gets two columns and the list shows size and date under the name.
+
+- `createActions` adds more ways to create ("New document", "New sheet", from a template): the
+  toolbar then shows one "New" menu with "New folder" and them.
+- `loadFolders(parentId)` loads the move picker's folders on demand instead of a fixed `folders`
+  tree (a shared drive with thousands): the top level with `null`, then each folder opened. The
+  picker shows one level as radios; "Open" goes down (and picks that folder), the trail goes back
+  up. Folders with `hasChildren: false` have no "Open".

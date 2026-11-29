@@ -12,6 +12,12 @@ const ROUTES: [string, string, string][] = [
   ["ads", "main", "Weekly report"],
 ];
 
+// the back office starts folded: its agents are counted on the lead, handoffs to them stop there
+const ROOT = {
+  ...NETWORK,
+  children: NETWORK.children!.map((c) => (c.id === "office-lead" ? { ...c, collapsed: true } : c)),
+};
+
 export default function Preview() {
   const motion = useMotion();
   const [handoffs, setHandoffs] = React.useState<AgentNetworkHandoff[]>([]);
@@ -36,7 +42,13 @@ export default function Preview() {
         </Button>
       }
     >
-      <AgentNetwork root={NETWORK} handoffs={handoffs} height={400} defaultSelected="shop-lead" />
+      <AgentNetwork
+        root={ROOT}
+        handoffs={handoffs}
+        height={400}
+        minZoom={0.5}
+        defaultSelected="shop-lead"
+      />
     </Panel>
   );
 }

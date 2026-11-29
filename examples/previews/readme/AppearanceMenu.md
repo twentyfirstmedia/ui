@@ -41,3 +41,7 @@ a sun or a moon, as in the standard app frame. On phones it opens as a bottom sh
 // in the AppShell
 <AppShell navigation="sidebar" topbar appearance … />
 ```
+
+- `extraRows` adds rows of your own, drawn like the kit's (label above the control), e.g. a layout
+  choice: `[{ id: "layout", label: "Layout", node: <Segmented … /> }]`. They follow the kit's rows
+  unless their id is listed in `rows` (`rows={["theme", "layout", "density"]}`).

@@ -107,6 +107,11 @@ export default function Preview() {
       }
       onTrash={(ids) => setNodes((n) => n.filter((x) => !ids.includes(x.id)))}
       onDownload={() => {}}
+      // more ways to create, in one "New" menu with "New folder"
+      createActions={[
+        { label: "New document", icon: "file", onSelect: () => {} },
+        { label: "New sheet", icon: "list", onSelect: () => {} },
+      ]}
     />
   );
 }

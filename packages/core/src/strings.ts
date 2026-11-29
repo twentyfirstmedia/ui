@@ -1135,6 +1135,11 @@ export const ADMIN_STRINGS: Pick<
 };
 
 /** Strings of the components in `agents.tsx`. */
+export interface UIStrings {
+  approvalsCount: (n: number, formatted?: string) => string;
+  chatFilters: string;
+  approvalsFilter: string;
+}
 export const AGENTS_STRINGS: Pick<
   UIStrings,
   | "chatWith"
@@ -1170,7 +1175,14 @@ export const AGENTS_STRINGS: Pick<
   | "interrupted"
   | "interrupt"
   | "connecting"
+  | "approvalsCount"
+  | "chatFilters"
+  | "approvalsFilter"
 > = {
+  approvalsCount: (n, formatted) =>
+    n === 1 ? "1 open approval" : `${formatted ?? n} open approvals`,
+  chatFilters: "Show chats",
+  approvalsFilter: "Approvals",
   chatWith: (name) => `Chat with ${name}`,
   costToday: "Cost today",
   lastAction: "Last action",
@@ -1218,6 +1230,12 @@ export const APP_CHROME_STRINGS: Pick<UIStrings, "coreModule" | "more" | "morePa
 };
 
 /** Strings of the components in `approvals.tsx`. */
+export interface UIStrings {
+  pickVariant: string;
+}
+export interface UIStrings {
+  filterCount: (n: number, formatted?: string) => string;
+}
 export const APPROVALS_STRINGS: Pick<
   UIStrings,
   | "approveAsShown"
@@ -1251,7 +1269,11 @@ export const APPROVALS_STRINGS: Pick<
   | "nothingDecided"
   | "noApprovalMatches"
   | "decidedAs"
+  | "pickVariant"
+  | "filterCount"
 > = {
+  filterCount: (n, formatted) => (n ? `Filter (${formatted ?? n})` : "Filter"),
+  pickVariant: "Pick a variant",
   approveAsShown: "Yes, run it as shown",
   approveWithChange: "Yes, with a change",
   whatShouldChange: "What should change?",
@@ -1326,6 +1348,9 @@ export const CHARTS_STRINGS: Pick<
 };
 
 /** Strings of the components in `chat.tsx`. */
+export interface UIStrings {
+  openMessageTrace: (name?: string) => string;
+}
 export const CHAT_STRINGS: Pick<
   UIStrings,
   | "copyCode"
@@ -1383,7 +1408,10 @@ export const CHAT_STRINGS: Pick<
   | "notGood"
   | "thanksNoted"
   | "whatShouldBeDifferent"
+  | "openMessageTrace"
 > = {
+  openMessageTrace: (name) =>
+    name ? `Open the trace of ${name}'s answer` : "Open the trace of this answer",
   copyCode: "Copy code",
   working: "Working",
   you: "You",
@@ -1563,10 +1591,36 @@ export const DATA_TABLE_STRINGS: Pick<
 };
 
 /** Strings of the components in `developer.tsx`. */
+export interface UIStrings {
+  secretStored: string;
+  secretReplace: string;
+  secretLabel: string;
+  secretSaving: string;
+  secretSaveFailed: string;
+}
 export const DEVELOPER_STRINGS: Pick<
   UIStrings,
-  "reveal" | "rotate" | "vatRate" | "gross" | "keyboardShortcuts" | "daysAgo"
+  | "reveal"
+  | "rotate"
+  | "vatRate"
+  | "gross"
+  | "keyboardShortcuts"
+  | "daysAgo"
+  | "secretStored"
+  | "secretReplace"
+  | "secretLabel"
+  | "secretSaving"
+  | "secretSaveFailed"
+  | "save"
+  | "cancel"
 > = {
+  secretStored: "Stored",
+  secretReplace: "Replace",
+  secretLabel: "Secret",
+  secretSaving: "Saving…",
+  secretSaveFailed: "It could not be stored.",
+  save: "Save",
+  cancel: "Cancel",
   reveal: "Reveal",
   rotate: "Rotate",
   vatRate: "VAT rate",
@@ -1657,6 +1711,11 @@ export interface UIStrings {
   mailHasAttachments: string;
   mailMessageActions: string;
 }
+export interface UIStrings {
+  mailMessageMenu: (what: string) => string;
+  mailThreadMenu: string;
+  mailAttachmentMenu: (name: string) => string;
+}
 export const MAIL_STRINGS: Pick<
   UIStrings,
   | "allInboxes"
@@ -1674,7 +1733,13 @@ export const MAIL_STRINGS: Pick<
   | "mailUnstar"
   | "mailHasAttachments"
   | "mailMessageActions"
+  | "mailMessageMenu"
+  | "mailThreadMenu"
+  | "mailAttachmentMenu"
 > = {
+  mailMessageMenu: (what) => `More actions for ${what}`,
+  mailThreadMenu: "More actions for this conversation",
+  mailAttachmentMenu: (name) => `Actions for ${name}`,
   allInboxes: "All inboxes",
   addressCount: (n) => `${n} addresses`,
   findAddress: "Find an address",
@@ -2062,6 +2127,11 @@ export interface UIStrings {
   noActivity: string;
   to: string;
 }
+export interface UIStrings {
+  showAgents: (n: number, lead: string) => string;
+  hideAgents: (lead: string) => string;
+  hiddenAgents: (n: number) => string;
+}
 export const COORDINATION_STRINGS: Pick<
   UIStrings,
   | "agentNetwork"
@@ -2076,7 +2146,13 @@ export const COORDINATION_STRINGS: Pick<
   | "noActivity"
   | "to"
   | "close"
+  | "showAgents"
+  | "hideAgents"
+  | "hiddenAgents"
 > = {
+  showAgents: (n, lead) => (n === 1 ? `Show 1 agent of ${lead}` : `Show ${n} agents of ${lead}`),
+  hideAgents: (lead) => `Hide the agents of ${lead}`,
+  hiddenAgents: (n) => (n === 1 ? "1 agent hidden" : `${n} agents hidden`),
   agentNetwork: "Agent network",
   agentNetworkStatus: {
     idle: "Idle",
@@ -2214,6 +2290,11 @@ export interface UIStrings {
   refundOf: string;
   needsFreshPasskey: string;
 }
+export interface UIStrings {
+  taxLabel: string;
+  bookingDate: string;
+  bookingText: string;
+}
 export const APPROVAL_PREVIEWS_STRINGS: Pick<
   UIStrings,
   | "previewField"
@@ -2273,7 +2354,17 @@ export const APPROVAL_PREVIEWS_STRINGS: Pick<
   | "totalLabel"
   | "refundOf"
   | "needsFreshPasskey"
+  | "taxLabel"
+  | "grossLabel"
+  | "bookingDate"
+  | "bookingText"
+  | "net"
 > = {
+  taxLabel: "Tax",
+  grossLabel: "Gross",
+  bookingDate: "Date",
+  bookingText: "Booking",
+  net: "Net",
   previewField: "Field",
   previewBefore: "Before",
   previewAfter: "After",
@@ -2544,6 +2635,9 @@ export interface UIStrings {
   calFreeThen: string;
   calYouReplied: (answer: string) => string;
 }
+export interface UIStrings {
+  calPickCalendar: string;
+}
 export const CALENDAR_STRINGS: Pick<
   UIStrings,
   | "close"
@@ -2586,7 +2680,9 @@ export const CALENDAR_STRINGS: Pick<
   | "calAlsoThen"
   | "calFreeThen"
   | "calYouReplied"
+  | "calPickCalendar"
 > = {
+  calPickCalendar: "Calendar to add it to",
   close: "Close",
   calToday: "Today",
   calPrevious: "Previous",
@@ -2750,6 +2846,9 @@ export interface UIStrings {
   mailUploading: (file: string) => string;
   mailWithAttachments: string;
 }
+export interface UIStrings {
+  mailComposerMenu: string;
+}
 export const WEBMAIL_STRINGS: Pick<
   UIStrings,
   | "cancel"
@@ -2872,7 +2971,9 @@ export const WEBMAIL_STRINGS: Pick<
   | "mailUntilDate"
   | "mailUploading"
   | "mailWithAttachments"
+  | "mailComposerMenu"
 > = {
+  mailComposerMenu: "More actions for this message",
   cancel: "Cancel",
   send: "Send",
   removeItem: (name) => `Remove ${name}`,
@@ -3200,6 +3301,15 @@ export interface UIStrings {
   trashTitle: (n: number) => string;
   trashText: string;
 }
+export interface UIStrings {
+  newMenu: string;
+  folderTrail: string;
+  allFolders: string;
+  foldersFailed: string;
+  loadingFolders: string;
+  noSubfolders: string;
+  openFolder: (name: string) => string;
+}
 export const FILES_STRINGS: Pick<
   UIStrings,
   | "files"
@@ -3243,7 +3353,21 @@ export const FILES_STRINGS: Pick<
   | "shared"
   | "view"
   | "selectAll"
+  | "newMenu"
+  | "folderTrail"
+  | "allFolders"
+  | "foldersFailed"
+  | "loadingFolders"
+  | "noSubfolders"
+  | "openFolder"
 > = {
+  newMenu: "New",
+  folderTrail: "Folder path",
+  allFolders: "All folders",
+  foldersFailed: "The folders could not be loaded.",
+  loadingFolders: "Loading folders",
+  noSubfolders: "No folders here",
+  openFolder: (name) => `Open ${name}`,
   files: "Files",
   searchFiles: "Search files",
   gridView: "Grid",
@@ -3395,6 +3519,9 @@ export const SITE_STRINGS: Pick<
 };
 
 /** Strings of the components in `workspace.tsx`. */
+export interface UIStrings {
+  notificationFilter: string;
+}
 export const WORKSPACE_STRINGS: Pick<
   UIStrings,
   | "subtotal"
@@ -3433,7 +3560,9 @@ export const WORKSPACE_STRINGS: Pick<
   | "match"
   | "noSuggestion"
   | "accept"
+  | "notificationFilter"
 > = {
+  notificationFilter: "Filter notifications",
   subtotal: "Subtotal",
   discount: "Discount",
   sectionPages: (section) => `${section || "Section"} pages`,
@@ -4122,6 +4251,41 @@ export const INDUSTRY_STRINGS: Pick<
   conflictDecisions: { cleared: "Cleared to proceed", declined: "Matter declined" },
 };
 
+/** Strings of the components in `system.tsx` (0.16). */
+export interface UIStrings {
+  /** StatusScreen: the heading per `code` ("404", "500", "403", "maintenance", "offline"). */
+  statusTitles: Record<string, string>;
+  /** StatusScreen: the text under the heading per `code`. */
+  statusTexts: Record<string, string>;
+  /** StatusScreen: the default actions when `actions` is missing. */
+  backToOverview: string;
+  contactSupport: string;
+  /** StatusScreen: the line with `reference` (a request id). */
+  statusReference: (reference: string) => string;
+}
+export const SYSTEM_STRINGS: Pick<
+  UIStrings,
+  "statusTitles" | "statusTexts" | "backToOverview" | "contactSupport" | "statusReference"
+> = {
+  statusTitles: {
+    "404": "Page not found",
+    "500": "Something broke on our side",
+    maintenance: "Back in a few minutes",
+    offline: "You’re offline",
+    "403": "You don’t have access",
+  },
+  statusTexts: {
+    "404": "The link may be old, or the page moved. Nothing is broken on your side.",
+    "500": "We’ve been notified and are on it. Your data is safe; try again in a minute.",
+    maintenance: "We’re upgrading the database. Everything you saved is safe.",
+    offline: "Changes are kept on this device and sync when you’re back.",
+    "403": "Ask a workspace owner to invite you to this area.",
+  },
+  backToOverview: "Back to overview",
+  contactSupport: "Contact support",
+  statusReference: (reference) => `Reference ${reference}`,
+};
+
 /** The English defaults: every group together. */
 export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   {},
@@ -4171,6 +4335,7 @@ export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   BRAND_STUDIO_STRINGS,
   SITE_STRINGS,
   WORKSPACE_STRINGS,
+  SYSTEM_STRINGS,
 );
 
 /**

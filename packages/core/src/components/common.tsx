@@ -8,6 +8,7 @@ import * as React from "react";
 import { Icon } from "../Icon.js";
 import { cx } from "../cx.js";
 import { useFormat, useStrings } from "../context.js";
+import { toZoned } from "../format.js";
 import { COMMON_STRINGS } from "../strings.js";
 import type { BulkActionBarProps, DaySeparatorProps, HighlightProps } from "./types.js";
 
@@ -53,17 +54,18 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 export function DaySeparator(p: DaySeparatorProps) {
   const t = useStrings(COMMON_STRINGS);
-  const { formatDate } = useFormat();
+  const { formatDate, timeZone } = useFormat();
   let text = p.label;
   if (!text && p.date !== undefined) {
-    const d = new Date(p.date);
-    const now = p.now !== undefined ? new Date(p.now) : new Date();
+    // days are compared in the provider's time zone
+    const d = toZoned(p.date, timeZone);
+    const now = toZoned(p.now !== undefined ? p.now : new Date(), timeZone);
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
     if (dayKey(d) === dayKey(now)) text = t.today;
     else if (dayKey(d) === dayKey(yesterday)) text = t.yesterday;
     else
-      text = formatDate(d, {
+      text = formatDate(new Date(p.date), {
         weekday: "long",
         day: "numeric",
         month: "long",

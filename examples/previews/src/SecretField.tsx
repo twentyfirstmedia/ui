@@ -4,6 +4,7 @@ import { MoneyInput, SecretField } from "@twentyfirstmedia/ui-core";
 function App() {
   const vat = React.useState("19"),
     v = React.useState<number | null>(1240);
+  const [stored, setStored] = React.useState(true);
   return (
     <div
       className="tf-panel"
@@ -19,6 +20,20 @@ function App() {
         value="sk_live_51Hx…demo…4f2a"
         onCopy={() => {}}
         onRotate={() => {}}
+      />
+      {/* write-only: entered once, never shown again */}
+      <SecretField
+        writeOnly
+        label="Webhook secret"
+        placeholder="Paste the secret"
+        onSave={() => setStored(false)}
+      />
+      <SecretField
+        writeOnly
+        label="API key"
+        stored={stored}
+        meta="Stored Mar 12"
+        onSave={() => setStored(true)}
       />
       <MoneyInput
         label="Amount"

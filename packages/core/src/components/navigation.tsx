@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useLinkAs, useStrings } from "../context.js";
+import { useFormat, useLinkAs, useStrings } from "../context.js";
 import { NAVIGATION_STRINGS } from "../strings.js";
 import { cx } from "../cx.js";
 import { Icon } from "../Icon.js";
@@ -22,7 +22,11 @@ import type {
 
 /* ── Navigation ── */
 export function Tabs(p: TabsProps) {
-  const items = p.items || [],
+  const { formatNumber } = useFormat();
+  const tabs = (p.items || []).map((it) =>
+    typeof it === "string" ? { label: it, value: it } : { ...it, value: it.value ?? it.label },
+  );
+  const items = tabs.map((it) => it.value),
     st = React.useState(p.defaultValue || items[0]),
     val = p.value != null ? p.value : st[0];
   const uid = useId("tabs");
@@ -32,6 +36,7 @@ export function Tabs(p: TabsProps) {
       w: 0,
       ready: false,
     });
+  const counts = tabs.map((it) => it.count ?? "").join("|");
   React.useLayoutEffect(() => {
     const el = wrap.current && wrap.current.querySelector<HTMLElement>('[aria-selected="true"]');
     if (el)
@@ -40,7 +45,7 @@ export function Tabs(p: TabsProps) {
         w: el.offsetWidth,
         ready: true,
       });
-  }, [val, items.join("|")]);
+  }, [val, items.join("|"), counts]);
   const choose = (it: string) => {
     st[1](it);
     p.onChange && p.onChange(it);
@@ -69,20 +74,30 @@ export function Tabs(p: TabsProps) {
           opacity: ind[0].ready ? 1 : 0,
         }}
       />
-      {items.map((it) => (
+      {tabs.map((it) => (
         <button
-          key={it}
-          id={key(it) + "-t"}
+          key={it.value}
+          id={key(it.value) + "-t"}
           type="button"
           role="tab"
           className="tf-tab"
-          data-tab={it}
-          aria-selected={it === val ? "true" : "false"}
-          aria-controls={p.panels ? key(it) + "-p" : undefined}
-          tabIndex={it === val ? 0 : -1}
-          onClick={() => choose(it)}
+          data-tab={it.value}
+          aria-selected={it.value === val ? "true" : "false"}
+          aria-controls={p.panels ? key(it.value) + "-p" : undefined}
+          tabIndex={it.value === val ? 0 : -1}
+          onClick={() => choose(it.value)}
         >
-          {it}
+          {it.count ? (
+            <>
+              <span className="tf-tab-label">{it.label}</span>
+              <span className="tf-sr-only">, </span>
+              <span className={cx("tf-tab-count", it.countTone === "signal" && "signal")}>
+                {formatNumber(it.count)}
+              </span>
+            </>
+          ) : (
+            it.label
+          )}
         </button>
       ))}
     </div>

@@ -13,6 +13,7 @@ import { Avatar, Badge, Button, Chip, IconButton, TintIcon } from "./foundation.
 import { StatusIndicator, StatusShape } from "./status.js";
 import { Collapsible, KeyValue } from "./building-blocks.js";
 import { SearchField } from "./inputs.js";
+import { Tabs } from "./navigation.js";
 import { Alert, EmptyState } from "./feedback.js";
 import { Meter } from "./developer.js";
 import { Tooltip } from "./overlays.js";
@@ -158,11 +159,30 @@ export function ChatList(p: ChatListProps) {
   const Link = useLinkAs(p.linkAs);
   const [q, setQ] = useControlled(p.query, "", p.onQueryChange);
   const parsed = React.useMemo(() => parseChatQuery(q), [q]);
+  const quick: ("unread" | "approvals")[] =
+    p.quickFilters === true ? ["unread", "approvals"] : p.quickFilters || [];
+  const [qf, setQf] = useControlled(
+    p.quickFilter,
+    p.defaultQuickFilter ?? "all",
+    p.onQuickFilterChange,
+  );
+  const pass = (c: ChatListItem) =>
+    qf === "unread" ? !!c.unread : qf === "approvals" ? !!c.approvals : true;
+  const all = (p.groups || []).flatMap((g) => g.items);
   const groups = (p.groups || [])
-    .map((g) =>
-      p.filter === false ? g : { ...g, items: g.items.filter((c) => matches(c, g.title, parsed)) },
-    )
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((c) => pass(c) && (p.filter === false || matches(c, g.title, parsed))),
+    }))
     .filter((g) => g.items.length);
+  const searching = !!q.trim() || qf !== "all";
+  const [shut, setShut] = React.useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      (p.groups || [])
+        .filter((g) => g.collapsible && g.defaultOpen === false)
+        .map((g) => [g.title, true]),
+    ),
+  );
   const change = (next: string) => {
     setQ(next);
     p.onSearch?.(next, parseChatQuery(next));
@@ -195,6 +215,32 @@ export function ChatList(p: ChatListProps) {
           ))}
         </div>
       )}
+      {quick.length > 0 && (
+        <Tabs
+          block
+          className="tf-chatlist-quick"
+          label={t.chatFilters}
+          value={qf}
+          onChange={(v) => setQf(v as "all" | "unread" | "approvals")}
+          items={[
+            { value: "all", label: t.all },
+            ...quick.map((k) =>
+              k === "unread"
+                ? {
+                    value: k,
+                    label: t.unread,
+                    count: all.filter((c) => c.unread).length,
+                  }
+                : {
+                    value: k,
+                    label: t.approvalsFilter,
+                    count: all.filter((c) => c.approvals).length,
+                    countTone: "signal" as const,
+                  },
+            ),
+          ]}
+        />
+      )}
       {p.filters}
       <div className="tf-chatlist-scroll">
         {groups.length === 0 ? (
@@ -207,72 +253,124 @@ export function ChatList(p: ChatListProps) {
             {t.noChatsMatch}
           </p>
         ) : (
-          groups.map((g) => (
-            <div key={g.title} className="tf-chatlist-group" role="group" aria-label={g.title}>
-              <div className="tf-menu-label" aria-hidden>
+          groups.map((g) => {
+            const open = !g.collapsible || searching || !shut[g.title];
+            const label = (
+              <>
                 {g.mark && <i className={"tf-sw tf-sw-" + g.mark} />}
                 {g.title}
-              </div>
-              {g.items.map((c) => {
-                const on = c.id === p.selected;
-                const when = c.time || (c.date !== undefined ? formatRelative(c.date) : undefined);
-                const inner = (
-                  <>
-                    {c.avatar || c.avatarSrc ? (
-                      <Avatar name={c.name} src={c.avatarSrc} size={36} />
-                    ) : (
-                      <AgentMark tint={c.tint} live={c.status === "running"} size={36} />
-                    )}
-                    <span className="tf-chatrow-text">
-                      <span className="tf-chatrow-top">
-                        <b>{c.name}</b>
-                        {when && <small>{when}</small>}
-                      </span>
-                      <span className="tf-chatrow-sub">
-                        {c.status && <StatusShape status={c.status} />}
-                        <span className="tf-chatrow-preview">{c.sub}</span>
-                      </span>
-                    </span>
-                    {c.unread ? (
-                      <span
-                        className="tf-nav-count"
-                        aria-label={t.unreadCount(c.unread, formatNumber(c.unread))}
-                      >
-                        {formatNumber(c.unread)}
-                      </span>
-                    ) : c.pinned ? (
-                      <Icon name="star" size={13} className="tf-chatrow-pin" />
-                    ) : null}
-                  </>
-                );
-                return c.href ? (
-                  <Link
-                    key={c.id}
-                    href={c.href}
-                    className={cx("tf-chatrow", on && "on", c.unread && "unread")}
-                    aria-current={on ? "page" : undefined}
-                    onClick={() => {
-                      p.onSelect && p.onSelect(c.id);
-                    }}
-                  >
-                    {inner}
-                  </Link>
-                ) : (
+              </>
+            );
+            return (
+              <div key={g.title} className="tf-chatlist-group" role="group" aria-label={g.title}>
+                {g.collapsible ? (
                   <button
-                    key={c.id}
                     type="button"
-                    className={cx("tf-chatrow", on && "on", c.unread && "unread")}
-                    aria-current={on ? "true" : undefined}
-                    onClick={() => {
-                      p.onSelect && p.onSelect(c.id);
-                    }}
+                    className="tf-menu-label tf-chatlist-fold"
+                    aria-expanded={open}
+                    disabled={searching}
+                    onClick={() => setShut((x) => ({ ...x, [g.title]: open }))}
                   >
-                    {inner}
+                    <Icon name={open ? "chevronDown" : "chevronRight"} size={12} />
+                    {label}
+                    {!open && (
+                      <span className="tf-chatlist-fold-count">{formatNumber(g.items.length)}</span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          ))
+                ) : (
+                  <div className="tf-menu-label" aria-hidden>
+                    {label}
+                  </div>
+                )}
+                {open &&
+                  g.items.map((c) => {
+                    const on = c.id === p.selected;
+                    const when =
+                      c.time || (c.date !== undefined ? formatRelative(c.date) : undefined);
+                    const inner = (
+                      <>
+                        {c.avatars ? (
+                          <span className="tf-chatrow-pair" aria-hidden>
+                            {c.avatars.map((a, i) =>
+                              a.person || a.src ? (
+                                <Avatar key={i} name={a.name} src={a.src} size={26} />
+                              ) : (
+                                <AgentMark key={i} tint={a.tint} icon={a.icon} size={26} />
+                              ),
+                            )}
+                          </span>
+                        ) : c.avatar || c.avatarSrc ? (
+                          <Avatar name={c.name} src={c.avatarSrc} size={36} />
+                        ) : (
+                          <AgentMark tint={c.tint} live={c.status === "running"} size={36} />
+                        )}
+                        <span className="tf-chatrow-text">
+                          <span className="tf-chatrow-top">
+                            <b>{c.name}</b>
+                            {when && <small>{when}</small>}
+                          </span>
+                          <span className="tf-chatrow-sub">
+                            {c.badge != null && <span className="tf-chatrow-badge">{c.badge}</span>}
+                            {c.status && <StatusShape status={c.status} />}
+                            <span className="tf-chatrow-preview">{c.sub}</span>
+                          </span>
+                        </span>
+                        {c.approvals || c.unread ? (
+                          <span className="tf-chatrow-counts">
+                            {c.approvals ? (
+                              <span
+                                className="tf-nav-count signal"
+                                aria-label={t.approvalsCount(
+                                  c.approvals,
+                                  formatNumber(c.approvals),
+                                )}
+                              >
+                                {formatNumber(c.approvals)}
+                              </span>
+                            ) : null}
+                            {c.unread ? (
+                              <span
+                                className="tf-nav-count"
+                                aria-label={t.unreadCount(c.unread, formatNumber(c.unread))}
+                              >
+                                {formatNumber(c.unread)}
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : c.pinned ? (
+                          <Icon name="star" size={13} className="tf-chatrow-pin" />
+                        ) : null}
+                      </>
+                    );
+                    return c.href ? (
+                      <Link
+                        key={c.id}
+                        href={c.href}
+                        className={cx("tf-chatrow", on && "on", c.unread && "unread")}
+                        aria-current={on ? "page" : undefined}
+                        onClick={() => {
+                          p.onSelect && p.onSelect(c.id);
+                        }}
+                      >
+                        {inner}
+                      </Link>
+                    ) : (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={cx("tf-chatrow", on && "on", c.unread && "unread")}
+                        aria-current={on ? "true" : undefined}
+                        onClick={() => {
+                          p.onSelect && p.onSelect(c.id);
+                        }}
+                      >
+                        {inner}
+                      </button>
+                    );
+                  })}
+              </div>
+            );
+          })
         )}
       </div>
     </div>
@@ -302,16 +400,19 @@ export function ChatWorkspace(p: ChatWorkspaceProps) {
           className="tf-chatws-list"
           onClickCapture={(e) => {
             // picking a conversation opens its thread on narrow screens
-            if ((e.target as HTMLElement).closest?.(".tf-chatrow")) setView("thread");
+            if (view !== "both" && (e.target as HTMLElement).closest?.(".tf-chatrow"))
+              setView("thread");
           }}
         >
           {p.list}
         </div>
         <div className="tf-chatws-thread">
-          <button type="button" className="tf-chatws-back" onClick={() => setView("list")}>
-            <Icon name="chevronLeft" size={16} />
-            {p.backLabel || t.backToChats}
-          </button>
+          {p.backButton !== false && (
+            <button type="button" className="tf-chatws-back" onClick={() => setView("list")}>
+              <Icon name="chevronLeft" size={16} />
+              {p.backLabel || t.backToChats}
+            </button>
+          )}
           {p.thread}
         </div>
         {p.details && (

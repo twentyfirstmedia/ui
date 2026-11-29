@@ -2,6 +2,7 @@
 import * as React from "react";
 import { cx, initials } from "../cx.js";
 import { useFormat, useStrings } from "../context.js";
+import { toZoned } from "../format.js";
 import { CONNECTOR_STRINGS } from "../strings.js";
 import { Icon } from "../Icon.js";
 import { iconData, registerIcons } from "../icons.js";
@@ -275,8 +276,8 @@ export function SyncStatus(p: SyncStatusProps) {
 }
 
 const DAY = 86400000;
-function dayStart(v: Date | string | number): number {
-  const d = new Date(v);
+function dayStart(v: Date | string | number, timeZone?: string): number {
+  const d = toZoned(v, timeZone);
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
@@ -286,18 +287,18 @@ function dayStart(v: Date | string | number): number {
  */
 export function AgentActivity(p: AgentActivityProps) {
   const t = useStrings(CONNECTOR_STRINGS);
-  const { formatDate, locale } = useFormat();
+  const { formatDate, locale, timeZone } = useFormat();
   const now = p.now ?? Date.now();
   const sorted = [...p.items].sort((a, b) => +new Date(b.at) - +new Date(a.at));
   const groups: { key: number; items: AgentAction[] }[] = [];
   for (const it of sorted) {
-    const k = dayStart(it.at);
+    const k = dayStart(it.at, timeZone);
     const last = groups[groups.length - 1];
     if (last && last.key === k) last.items.push(it);
     else groups.push({ key: k, items: [it] });
   }
   const heading = (k: number, sample: AgentAction["at"]) => {
-    const diff = Math.round((k - dayStart(now)) / DAY);
+    const diff = Math.round((k - dayStart(now, timeZone)) / DAY);
     if (diff === 0 || diff === -1) {
       try {
         const w = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(diff, "day");
