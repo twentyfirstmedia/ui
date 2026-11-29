@@ -1,0 +1,10 @@
+/* ── Menu: link items (0.18) ── */
+a.tf-menu-item {
+  text-decoration: none;
+}
+
+/* ── MailRulesEditor: "all of these match" as words when the choice is left out ── */
+.tf-mrule-match {
+  font: 500 13px/18px var(--font-sans);
+  color: var(--ink);
+}

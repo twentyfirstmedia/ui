@@ -67,6 +67,23 @@ What an app puts at a mail, and where it goes:
   syncing", in the `tone` colour) replaces its domain line.
 - `onHighlight(value)` reports the entry under the pointer or the keys (load it ahead).
 - `value` and `onChange` use an account's `id` when it has one.
+- The shortcut only opens a switcher that can be seen: not one in a hidden layout (`display: none`,
+  `visibility: hidden`), inside `inert` or without a size. With several on the page (a desktop and
+  a phone layout both mounted), the first one that can be seen opens.
+- `triggerLabel` names the trigger for screen readers, as text or from the picked address (`null`
+  for all inboxes). Keep the shown words in it (the address, or "All inboxes"): a name that leaves
+  out what is on screen fails WCAG 2.5.3. The line under them (domain, note, count) follows after a
+  comma ("Mailbox: a@example.com, Not syncing").
+
+```tsx
+<AccountSwitcher
+  accounts={accounts}
+  value={mailbox}
+  onChange={setMailbox}
+  shortcut
+  triggerLabel={(a) => (a ? `Mailbox: ${a.address}` : "Mailbox: all inboxes")}
+/>
+```
 
 ## SignatureEditor: the preview as it goes out
 

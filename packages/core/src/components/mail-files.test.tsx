@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { UIProvider } from "../provider.js";
 import {
   AccountSwitcher,
@@ -508,6 +508,11 @@ describe("AccountSwitcher by keyboard", () => {
   ];
 
   it("opens with ⌘⇧A, groups by domain, moves with the arrows and picks by id with ↵", () => {
+    // jsdom has no layout: give every element a size, as a browser would for a shown switcher
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 200, height: 40 } as DOMRect);
+    onTestFinished(() => rect.mockRestore());
     const onChange = vi.fn();
     const onHighlight = vi.fn();
     render(

@@ -693,6 +693,16 @@ export interface MenuItem {
   /** A submenu; opens on click, hover or →. */
   items?: (MenuItem | "-")[];
   onClick?: () => void;
+  /**
+   * A link: the item is an `<a>` to this address, so a new tab or "Copy link" work as in the
+   * browser ("Open in Google Drive"). `onClick` still runs and the menu closes.
+   */
+  href?: string;
+  /** The link's target, e.g. `"_blank"` (then `rel` defaults to `"noopener noreferrer"`). */
+  target?: string;
+  rel?: string;
+  /** Download the link's file (`true`, or the file name to save it as). */
+  download?: boolean | string;
 }
 export interface MenuProps extends BaseProps {
   items: (MenuItem | "-")[];
@@ -2460,6 +2470,8 @@ export interface ReceiptSuggestionProps extends BaseProps {
 }
 
 /* ── Kit 4: mail, mobile, platform ── */
+/** One address of `AccountSwitcher`. */
+export type AccountSwitcherAccount = AccountSwitcherProps["accounts"][number];
 export interface AccountSwitcherProps extends BaseProps {
   accounts: {
     /** What `value` and `onChange` use for this address (default the address itself). */
@@ -2479,8 +2491,17 @@ export interface AccountSwitcherProps extends BaseProps {
   allLabel?: string;
   /** The addresses under a heading per domain. */
   groupByDomain?: boolean;
-  /** ⌘⇧A / Ctrl+Shift+A opens the switcher from anywhere on the page. */
+  /**
+   * ⌘⇧A / Ctrl+Shift+A opens the switcher from anywhere on the page. Only a switcher that can be
+   * seen answers (not one in a hidden layout, `inert` or without size); with several, the first.
+   */
   shortcut?: boolean;
+  /**
+   * The trigger's accessible name in place of its text, e.g. `(a) => "Mailbox: " + a.address`
+   * (`null`: all inboxes). Keep the shown address (or "All inboxes") in it; the line under it
+   * (domain, note, count) follows after a comma.
+   */
+  triggerLabel?: string | ((account: AccountSwitcherAccount | null) => string);
   /** The entry under the pointer or the arrow keys (`null`: all inboxes), e.g. to load it ahead. */
   onHighlight?: (value: string | null) => void;
   /** Accessible name of the address list (default "Addresses"). */
@@ -5662,6 +5683,17 @@ export interface MailComposerProps extends BaseProps {
   scheduleOptions?: { label: string; at: Date }[] | false;
   /** Why this address has no signature: the switch is off and disabled with this word. */
   signatureUnavailable?: string;
+  /**
+   * `false` leaves out the Cc field and its toggle (your server or this kind of mail has none);
+   * recipients already in the draft's `cc` still show, so nobody gets the mail unseen.
+   */
+  cc?: boolean;
+  /** `false` leaves out the Bcc field and its toggle, like `cc`. */
+  bcc?: boolean;
+  /** The send button's words (default "Send"), e.g. "Send for approval". */
+  sendLabel?: string;
+  /** The send button's words while `sending` (default "Sending…"). */
+  sendingLabel?: string;
 }
 export interface MailFolder {
   id: string;
@@ -5781,6 +5813,11 @@ export interface MailRulesEditorProps extends BaseProps {
   stopOption?: boolean;
   /** Up and down buttons per rule: rules run in their order. */
   reorderable?: boolean;
+  /**
+   * `false` leaves out the choice between all and any conditions (your server knows only "all"):
+   * the rule reads "If all of these match" and new rules get `match: "all"`.
+   */
+  matchOption?: boolean;
   /** Shows "Save rules". */
   onSave?: (rules: MailRule[]) => void;
   saving?: boolean;
@@ -5999,6 +6036,11 @@ export interface FileBrowserProps extends BaseProps {
   actions?: ReactNode;
   /** More columns in the list view, between the name and the date (hidden on narrow screens). */
   columns?: FileBrowserColumn[];
+  /**
+   * Your own actions in an item's "…" menu (files and folders), after the built-in ones and
+   * before "Move to trash": e.g. "Open in Google Drive" as a link item (`href`, `target`).
+   */
+  itemMenu?: (item: FileBrowserItem) => (MenuItem | "-")[];
 }
 /** A folder or file `FilePicker` lists. */
 export interface FilePickerEntry {

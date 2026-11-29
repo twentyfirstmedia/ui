@@ -108,6 +108,16 @@ export function markRanges(text: string, ranges?: [number, number][]): React.Rea
 }
 
 type Account = AccountSwitcherProps["accounts"][number];
+
+/** The element can be seen: rendered, not hidden, not inert and with a size. */
+function seen(el: HTMLElement): boolean {
+  if (!el.isConnected || el.closest("[inert]")) return false;
+  for (let n: HTMLElement | null = el; n; n = n.parentElement)
+    if (getComputedStyle(n).display === "none") return false;
+  if (getComputedStyle(el).visibility === "hidden") return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
 const accountValue = (a: Account) => a.id ?? a.address;
 
 export function AccountSwitcher(p: AccountSwitcherProps) {
@@ -152,12 +162,18 @@ export function AccountSwitcher(p: AccountSwitcherProps) {
     setActive(i < 0 ? 0 : i);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start on the current entry when opened
   }, [open]);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     if (!p.shortcut) return;
-    // ⌘⇧A / Ctrl+Shift+A opens the switcher from anywhere
+    // ⌘⇧A / Ctrl+Shift+A opens the switcher from anywhere: only the first one on the page that
+    // can be seen (a desktop and a phone layout may both be mounted, one of them hidden)
     const k = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "a")
         return;
+      const first = Array.from(document.querySelectorAll<HTMLElement>("[data-acct-shortcut]")).find(
+        seen,
+      );
+      if (!first || first !== triggerRef.current) return;
       e.preventDefault();
       setOpen(true);
     };
@@ -203,6 +219,11 @@ export function AccountSwitcher(p: AccountSwitcherProps) {
       </div>
     );
   };
+  const sub = cur ? cur.note || cur.domain : t.addressCount(accounts.length);
+  // the app's name for the trigger, followed by the line under the address (what is on screen
+  // stays part of the name, WCAG 2.5.3)
+  const label = typeof p.triggerLabel === "function" ? p.triggerLabel(cur ?? null) : p.triggerLabel;
+  const named = label && sub ? `${label}, ${sub}` : label;
   let n = 1;
   return (
     <Popover
@@ -213,8 +234,11 @@ export function AccountSwitcher(p: AccountSwitcherProps) {
       onOpenChange={setOpen}
       trigger={(s) => (
         <button
+          ref={triggerRef}
           type="button"
           className="tf-acct"
+          aria-label={named}
+          data-acct-shortcut={p.shortcut ? "" : undefined}
           onClick={s.toggle}
           aria-haspopup="dialog"
           aria-expanded={s.open}
@@ -224,7 +248,8 @@ export function AccountSwitcher(p: AccountSwitcherProps) {
             <b className={cur ? "tf-mono" : undefined}>
               {cur ? cur.address : p.allLabel || t.allInboxes}
             </b>
-            <small>{cur ? cur.note || cur.domain : t.addressCount(accounts.length)}</small>
+            {/* a space between the lines for the accessible text (not drawn in the flex column) */}{" "}
+            <small>{sub}</small>
           </span>
           <Icon name="chevronDown" size={14} />
         </button>

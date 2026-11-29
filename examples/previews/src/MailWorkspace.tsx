@@ -86,6 +86,8 @@ export default function Preview() {
               ]}
               value="m1"
               groupByDomain
+              shortcut
+              triggerLabel={(a) => (a ? `Mailbox: ${a.address}` : "Mailbox: all inboxes")}
             />
             <MailFolders folders={FOLDERS} selected={folder} onSelect={setFolder} />
           </>
