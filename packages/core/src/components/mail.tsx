@@ -32,6 +32,8 @@ export function MoreMenu(p: {
   label: string;
   className?: string;
   align?: "start" | "end";
+  /** A bare icon button, for chips (an attachment) that style their own buttons. */
+  plain?: boolean;
 }) {
   if (!p.items.length) return null;
   return (
@@ -39,17 +41,30 @@ export function MoreMenu(p: {
       className={p.className}
       align={p.align ?? "end"}
       width={240}
-      trigger={(s) => (
-        <IconButton
-          icon="more"
-          size="sm"
-          variant="ghost"
-          label={p.label}
-          aria-haspopup="menu"
-          aria-expanded={s.open}
-          onClick={s.toggle}
-        />
-      )}
+      trigger={(s) =>
+        p.plain ? (
+          <button
+            type="button"
+            aria-label={p.label}
+            title={p.label}
+            aria-haspopup="menu"
+            aria-expanded={s.open}
+            onClick={s.toggle}
+          >
+            <Icon name="more" size={14} />
+          </button>
+        ) : (
+          <IconButton
+            icon="more"
+            size="sm"
+            variant="ghost"
+            label={p.label}
+            aria-haspopup="menu"
+            aria-expanded={s.open}
+            onClick={s.toggle}
+          />
+        )
+      }
     >
       {(s) => <Menu items={p.items} label={p.label} autoFocus onClose={s.close} />}
     </Popover>
@@ -397,7 +412,7 @@ export function MailThread(p: MailThreadProps) {
                             chip
                           )}
                           {items.length > 0 && (
-                            <MoreMenu items={items} label={t.mailAttachmentMenu(a.name)} />
+                            <MoreMenu plain items={items} label={t.mailAttachmentMenu(a.name)} />
                           )}
                         </span>
                       );
