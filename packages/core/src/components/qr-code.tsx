@@ -1,3 +1,4 @@
+"use client";
 import { cx } from "../cx.js";
 import { useStrings } from "../context.js";
 import { qrMatrix, qrPath } from "../qr.js";

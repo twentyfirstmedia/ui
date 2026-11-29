@@ -1,3 +1,4 @@
+"use client";
 import * as React from "react";
 import { cx, initials } from "../cx.js";
 import { Icon } from "../Icon.js";
