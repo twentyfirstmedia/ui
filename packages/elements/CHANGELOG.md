@@ -1,5 +1,26 @@
 # @twentyfirstmedia/elements
 
+## 0.17.0
+
+### Minor Changes
+
+- [#81](https://github.com/twentyfirstmedia/ui/pull/81) [`daded66`](https://github.com/twentyfirstmedia/ui/commit/daded665066667e48a2a982246c971098df3912f) Thanks [@robintrepte](https://github.com/robintrepte)! - Follow-ups from apps' drive and webmail, all optional:
+  
+  - `Modal` lies over the page in a portal (like `ConfirmDialog`), so `FileBrowser`'s "New folder" and "Move" dialogs do too; `inline` keeps it in place. A click on the backdrop closes it.
+  - `FileBrowser`: rights per item (`canRename`, `canMove`, `canTrash`), a word per upload (`note`), more list columns (`columns`). New `FilePicker`: a folder or a file picked in a dialog, loaded on demand (`pick`, `load`, `roots`, `onPick`).
+  - `MailHtml` allows only data images (`cid:` with `allowCid`) and takes the blocked note's words (`blockedLabel`).
+  - `InboxList`: marked search hits (`highlight` ranges, `snippet` as a node), `density="compact"`, Shift-click ranges (`onCheckedChange(ids, info)`), ↑/↓/Home/End between rows, `label`, `busy`, `focusId` and `data-id` per row.
+  - `MailThread`: `open` / `defaultOpen` / `onOpenChange` (a message that arrives opens) and `label`.
+  - `MailFolders`: `count`, `countTone: "signal"`, `countLabel`; links not followed when `onSelect` handles the pick; the server's refusal returned from `onCreate`/`onRename` shown inline; `parentPicker`, `canCreateIn`, `confirmMessage`.
+  - `MailComposer`: `format="text"`, a folded `quote`, attachment `note` and `thumb`, `onClose` that keeps the draft, quick "Send later" choices (`scheduleOptions`), `signatureUnavailable`, one sender as one field.
+  - `AccountSwitcher`: keyboard (search focused, ↑/↓, ↵), `shortcut` (⌘⇧A), `groupByDomain`, a `note` per address, `onHighlight`, values by `id`.
+  - `MailFilterBar` `toggles` and removable `chips`; `MailRulesEditor` `fields`, `ops`, `actionTypes`, `stopOption` (`MailRule.stop`), `reorderable`; `AutoReplyEditor` `withTime`, `contactsOnly`, `hint`; `SignatureEditor preview`.
+  - New `MailWorkspace`: folders, list and the open mail on hairlines, one pane at a time on phones with the way back.
+
+### Patch Changes
+
+- [#79](https://github.com/twentyfirstmedia/ui/pull/79) [`0b851d6`](https://github.com/twentyfirstmedia/ui/commit/0b851d6c219645d0edb92dc08215a43f90cd2a71) Thanks [@robintrepte](https://github.com/robintrepte)! - `StatusScreen`, `AuthCard`, `QrCode`, the text inputs and the foundation components (`Button`, `Avatar` …) read the provider's context, so their modules now start with `"use client"`: a React Server Component (Next.js app router) that renders them no longer crashes. A unit test fails when a module that calls a hook or creates a context lacks the directive, and checks that the build keeps it at the top of each file.
+
 ## 0.16.0
 
 ### Minor Changes
