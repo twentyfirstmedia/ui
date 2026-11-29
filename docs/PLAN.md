@@ -415,6 +415,12 @@ Notiz: Diktat nutzt nicht die Web Speech API, weil die Audio an Dritte schickt; 
 
 Notiz (Auftrag aus HQ, 29.11.2026): Alles ist optional und abwärtskompatibel. Abweichungen: Die Rolle an `ChatMessage` heißt `authorRole`, weil `role` schon user/assistant/system ist. `minZoom` hat den bisherigen Wert 0,3 als Vorgabe (sonst ändert sich jedes bestehende Netz); HQ setzt z. B. 0,7. J/K gehen mit `globalKeys` überall, A–D bleiben an den Fokus der Liste gebunden (eine Entscheidung soll nicht aus Versehen fallen). Die Zeitzone rechnet im Kalender mit der Wanduhr der Zone; Tage ohne Uhrzeit (Fälligkeit, Ende der Abwesenheitsnotiz) bleiben, wie sie sind. Die Tages-Gruppen von CRM-Zeitleiste, Anrufliste und Agent-Aktivität folgen der Zone ebenfalls, andere Datumsrechnungen (Datumsauswahl, Aufgaben-Fälligkeiten) nicht.
 
+### Phase 45: Nacharbeiten aus Drive und Webmail (0.17.0)
+- [x] `"use client"` (0.16.1): `StatusScreen` las seit 0.16 den Kontext ohne die Direktive, ein Server-Component stürzte ab; dazu `foundation`, `inputs`, `qr-code`. Ein Test prüft jedes Modul mit Hooks oder Kontext und die Direktive in `dist`
+- [ ] Drive (HQ-Auftrag 11h): `Modal` über der Seite (Portal), Rechte je Eintrag, Wort je Upload, weitere Spalten, eigener Ordner- und Dateiauswahl-Dialog
+- [ ] Webmail (11i): `MailHtml` streng mit `allowCid` und `blockedLabel`, `InboxList` (Treffer markiert, kompakt, Bereichsauswahl, Tastatur, Name, Fokus), `MailThread` (offene Mails, Name), `MailFolders` (Zähler, Links, Server-Ablehnungen, Eltern, `canCreateIn`, `confirmText`), `MailComposer` als Text, `AccountSwitcher` per Tastatur, `MailFilterBar`, `MailRulesEditor`, `AutoReplyEditor`, `SignatureEditor preview`, `MailWorkspace`
+- [ ] Tests (Unit, axe), Doku-Seiten, Changeset
+
 ## Offen (Robin)
 - Nach dem ersten Release über Trusted Publishing (0.2.1): je Package „Publishing access“ auf „Require two-factor authentication and disallow tokens“, npm-Token löschen, Secret `NPM_TOKEN` löschen
 - Hosting: die Doku läuft auf `ui.twentyfirst.media`; später evtl. `twentyfirst.design`
