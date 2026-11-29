@@ -325,7 +325,7 @@ li.tf-mailrow > .tf-pop-anchor.tf-mailrow-more {
   padding: 0;
   list-style: none;
 }
-.tf-fb-lazy-list > li {
+.tf-fb-lazy-list > .tf-fb-lazy-item {
   display: flex;
   align-items: center;
   gap: 4px;

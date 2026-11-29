@@ -342,12 +342,13 @@ export {
   MailRulesEditor,
   AutoReplyEditor,
   MailRouteList,
+  MailWorkspace,
   mailDocument,
   countRemoteImages,
   parseRecipients,
   isEmailAddress,
 } from "./webmail.js";
-export { FileBrowser, fileKindOf } from "./files.js";
+export { FileBrowser, FilePicker, fileKindOf } from "./files.js";
 export { InvoiceEditor, ImportSuggestions, PeriodLock } from "./finance.js";
 export { PaletteSwatches, AssetCard } from "./brand-studio.js";
 export type * from "./types.js";

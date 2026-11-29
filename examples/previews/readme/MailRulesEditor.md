@@ -4,3 +4,21 @@ Rules for incoming mail: if all (or any) of the conditions match (from, to, subj
 
 - `before` sits above the rules (a note, the mailbox they belong to); `footer` adds controls next
   to "Save rules".
+
+- `fields`, `ops` and `actionTypes` offer only what your mail server understands, in your order
+  (`fields={["from", "to", "subject"]}`, `ops={["contains"]}`,
+  `actionTypes={["move", "markRead", "star"]}`); new rules start with the first of each.
+- `stopOption` adds "Don't apply further rules after this one" per rule (`MailRule.stop`).
+- `reorderable` adds up and down buttons: rules run in their order.
+
+```tsx
+<MailRulesEditor
+  value={rules}
+  onChange={setRules}
+  fields={["from", "to", "subject"]}
+  ops={["contains"]}
+  actionTypes={["move", "markRead", "star"]}
+  stopOption
+  reorderable
+/>
+```

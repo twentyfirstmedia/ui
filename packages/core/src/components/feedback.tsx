@@ -187,31 +187,44 @@ export function Modal(p: ModalProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   useTrap(ref, p.onClose, !p.inline && (p.open ?? true) && pr.mounted);
   if (!pr.mounted) return null;
-  return (
-    <div {...leaving(pr.closing)} className={cx("tf-modal-wrap", p.className)} style={p.style}>
-      <div className="tf-backdrop" aria-hidden />
-      <div ref={ref} className="tf-modal" role="dialog" aria-modal="true" aria-label={p.title}>
-        <span className="tf-modal-close">
-          <IconButton icon="x" label={t.close} size="sm" onClick={p.onClose} />
-        </span>
-        {p.icon && <TintIcon icon={p.icon} tint={p.tint || "sky"} size={40} />}
-        <div>
-          <h2 className="tf-modal-title">{p.title}</h2>
-          {p.text && (
-            <p
-              className="tf-modal-text"
-              style={{
-                marginTop: 6,
-              }}
-            >
-              {p.text}
-            </p>
-          )}
-        </div>
-        {p.children}
-        {p.actions && <div className="tf-modal-foot">{p.actions}</div>}
+  const dialog = (
+    <div ref={ref} className="tf-modal" role="dialog" aria-modal="true" aria-label={p.title}>
+      <span className="tf-modal-close">
+        <IconButton icon="x" label={t.close} size="sm" onClick={p.onClose} />
+      </span>
+      {p.icon && <TintIcon icon={p.icon} tint={p.tint || "sky"} size={40} />}
+      <div>
+        <h2 className="tf-modal-title">{p.title}</h2>
+        {p.text && (
+          <p
+            className="tf-modal-text"
+            style={{
+              marginTop: 6,
+            }}
+          >
+            {p.text}
+          </p>
+        )}
       </div>
+      {p.children}
+      {p.actions && <div className="tf-modal-foot">{p.actions}</div>}
     </div>
+  );
+  // in place (a page, a demo) it stays where it is rendered; otherwise it lies over the page
+  if (p.inline)
+    return (
+      <div {...leaving(pr.closing)} className={cx("tf-modal-wrap", p.className)} style={p.style}>
+        <div className="tf-backdrop" aria-hidden />
+        {dialog}
+      </div>
+    );
+  return (
+    <Portal>
+      <div {...leaving(pr.closing)} className={cx("tf-overlay", p.className)} style={p.style}>
+        <div className="tf-backdrop" aria-hidden onClick={p.onClose} />
+        {dialog}
+      </div>
+    </Portal>
   );
 }
 

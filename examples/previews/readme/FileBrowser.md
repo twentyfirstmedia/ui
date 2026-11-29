@@ -24,3 +24,22 @@ does the uploads; the component shows them and asks.
   tree (a shared drive with thousands): the top level with `null`, then each folder opened. The
   picker shows one level as radios; "Open" goes down (and picks that folder), the trail goes back
   up. Folders with `hasChildren: false` have no "Open".
+
+- Rights per item: `canRename`, `canMove` and `canTrash` set to `false` leave that action out of the
+  item's menu, its keys (F2, Delete) and the bulk bar while such an item is selected (your storage
+  says per file what the account may do).
+- An upload's `note` ("Being checked", "Going to the drive") is shown in place of the percent while
+  the bar keeps the progress.
+- `columns` adds columns to the list view between the name and the date (`{ id, label, value(item),
+  width }`, e.g. the owner); they are hidden on narrow screens like the date and size.
+- The "New folder" and "Move" dialogs are `Modal`s and lie over the page. The folder picker of
+  `loadFolders` also exists on its own as `FilePicker`, for folders and files.
+
+```tsx
+<FileBrowser
+  items={items.map((f) => ({ ...f, canTrash: f.capabilities.canTrash }))}
+  uploads={[{ id: "u1", name: "scan.pdf", progress: 85, note: "Being checked" }]}
+  columns={[{ id: "owner", label: "Owner", value: (i) => owners[i.id], width: 140 }]}
+  defaultView="list"
+/>
+```

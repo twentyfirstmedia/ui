@@ -50,12 +50,23 @@ describe("MailHtml", () => {
       dark: false,
     });
     expect(doc).toContain("default-src 'none'");
-    expect(doc).toContain("img-src data: cid:;");
+    expect(doc).toContain("img-src data:;");
     expect(doc).toContain("form-action 'none'");
     expect(doc).toContain('<base target="_blank">');
     expect(
       mailDocument("", { images: true, background: "", ink: "", link: "", font: "", dark: true }),
-    ).toContain("img-src data: cid: https: http:");
+    ).toContain("img-src data: https: http:");
+    expect(
+      mailDocument("", {
+        images: false,
+        background: "",
+        ink: "",
+        link: "",
+        font: "",
+        dark: false,
+        cid: true,
+      }),
+    ).toContain("img-src data: cid:;");
   });
 
   it("sandboxes the frame and loads images only on request", () => {
@@ -66,7 +77,7 @@ describe("MailHtml", () => {
       "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
     );
     expect(frame.getAttribute("title")).toBe("Message");
-    expect(frame.getAttribute("srcdoc")).toContain("img-src data: cid:;");
+    expect(frame.getAttribute("srcdoc")).toContain("img-src data:;");
     expect(screen.getByText("1 remote image is blocked to protect your privacy.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Load images" }));
     expect(onImages).toHaveBeenCalledWith(true);
