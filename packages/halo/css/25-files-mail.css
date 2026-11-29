@@ -254,6 +254,7 @@
 
 /* MailFilterBar: the app's own filters as chips */
 .tf-mfilters .tf-mfilter-chip {
+  box-sizing: border-box;
   gap: 4px;
   padding-right: 4px;
   background: var(--primary);
