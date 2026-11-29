@@ -2461,11 +2461,30 @@ export interface ReceiptSuggestionProps extends BaseProps {
 
 /* ── Kit 4: mail, mobile, platform ── */
 export interface AccountSwitcherProps extends BaseProps {
-  accounts: { address: string; domain?: string; unread?: number }[];
+  accounts: {
+    /** What `value` and `onChange` use for this address (default the address itself). */
+    id?: string;
+    address: string;
+    domain?: string;
+    unread?: number;
+    /** A word under the address ("Not syncing"), in place of the domain. */
+    note?: string;
+    /** The note's colour. */
+    tone?: "neutral" | "warning" | "danger";
+  }[];
+  /** The picked address's `id` (or address); `null` for all inboxes. */
   value?: string | null;
-  onChange?: (address: string | null) => void;
+  onChange?: (value: string | null) => void;
   unread?: number;
   allLabel?: string;
+  /** The addresses under a heading per domain. */
+  groupByDomain?: boolean;
+  /** ⌘⇧A / Ctrl+Shift+A opens the switcher from anywhere on the page. */
+  shortcut?: boolean;
+  /** The entry under the pointer or the arrow keys (`null`: all inboxes), e.g. to load it ahead. */
+  onHighlight?: (value: string | null) => void;
+  /** Accessible name of the address list (default "Addresses"). */
+  label?: string;
 }
 export interface InboxListItem {
   id: string | number;
@@ -2480,7 +2499,17 @@ export interface InboxListItem {
   /** More in the line under the snippet, after the tags: a badge such as "Draft waiting for you". */
   meta?: ReactNode;
   subject: string;
-  snippet?: string;
+  /** A line of the text; a string can carry `highlight` ranges, or pass your own marked node. */
+  snippet?: ReactNode;
+  /**
+   * Search hits to mark, as `[start, end)` ranges in `from`, `subject` and a string `snippet`
+   * (from your search server).
+   */
+  highlight?: {
+    from?: [number, number][];
+    subject?: [number, number][];
+    snippet?: [number, number][];
+  };
   unread?: boolean;
   to?: string;
   agent?: { label: string; tone?: Tone };
@@ -2500,7 +2529,14 @@ export interface InboxListProps extends BaseProps {
   selectable?: boolean;
   checked?: (string | number)[];
   defaultChecked?: (string | number)[];
-  onCheckedChange?: (ids: (string | number)[]) => void;
+  /**
+   * The checked ids after a change. Shift-click on a checkbox ticks (or unticks) the range from
+   * the row ticked last; `info` says which row was clicked and whether it was a range.
+   */
+  onCheckedChange?: (
+    ids: (string | number)[],
+    info?: { id: string | number; checked: boolean; range: boolean },
+  ) => void;
   /** Actions for the checked messages, in a `BulkActionBar` above the list. */
   bulkActions?: {
     label: string;
@@ -2515,6 +2551,18 @@ export interface InboxListProps extends BaseProps {
   /** What counts as now for `date` (default the clock). */
   now?: Date | string | number;
   linkAs?: ElementType;
+  /** `"compact"`: sender, subject, tags and time on one line, no snippet (default `"comfortable"`). */
+  density?: "comfortable" | "compact";
+  /** Accessible name of the list ("Inbox, 24 messages"). */
+  label?: string;
+  /** The list is loading or updating (`aria-busy`). */
+  busy?: boolean;
+  /**
+   * Focus this row when the value changes (after J/K, a move, a delete); a row that is not there
+   * yet is focused when it arrives. Every row also carries `data-id`. ↑/↓, Home and End move
+   * between the rows.
+   */
+  focusId?: string | number;
 }
 /** An attachment of a message in `MailThread`. */
 export interface MailThreadAttachment {
@@ -2553,6 +2601,15 @@ export interface MailThreadMessage {
 export interface MailThreadProps extends BaseProps {
   subject: string;
   messages: MailThreadMessage[];
+  /**
+   * The open messages' ids (controlled) / initially (default: the newest) / on change. A message
+   * that arrives opens.
+   */
+  open?: (string | number)[];
+  defaultOpen?: (string | number)[];
+  onOpenChange?: (ids: (string | number)[]) => void;
+  /** Names the conversation as a region ("Conversation with 2 messages"). */
+  label?: string;
   reply?: ReactNode;
   /** Under the subject, above the messages (e.g. a summary, an agent's hand-over note). */
   before?: ReactNode;
@@ -2578,6 +2635,11 @@ export interface SignatureEditorProps extends BaseProps {
   extra?: ReactNode;
   defaultValue?: Record<string, string>;
   previewLabel?: string;
+  /**
+   * The preview as the mail sends it, rendered by your own rule (or a function of the fields);
+   * replaces the built-in one.
+   */
+  preview?: ReactNode | ((value: Record<string, string>) => ReactNode);
 }
 export interface AttachmentPreviewProps extends BaseProps {
   name: string;
@@ -5470,6 +5532,17 @@ export interface MailHtmlProps extends BaseProps {
   /** How many remote images are blocked (default: counted in `html`). */
   blockedImages?: number;
   /**
+   * The note above blocked images in your words (say why: the sender would see the mail opened);
+   * default "n remote images blocked".
+   */
+  blockedLabel?: (count: number) => ReactNode;
+  /**
+   * Allow `cid:` image references in the frame's CSP. Off by default: only data images load,
+   * remote ones after "Load images" (browsers do not resolve `cid:` themselves; inline parts
+   * should be data URIs).
+   */
+  allowCid?: boolean;
+  /**
    * `"paper"` (default): the mail keeps its own light paper in every theme, as senders design it.
    * `"theme"`: the page's surface and text colours, dark in the dark theme (for plain mails).
    */
@@ -5508,6 +5581,10 @@ export interface MailComposerAttachment {
   /** 0–1 while uploading. */
   progress?: number;
   error?: string;
+  /** A word on its state ("Being checked …"), beside the progress or in place of the size. */
+  note?: string;
+  /** A small image (your URL), in place of the paperclip. */
+  thumb?: string;
 }
 export interface MailDraft {
   from?: string;
@@ -5517,6 +5594,8 @@ export interface MailDraft {
   subject: string;
   /** The body as HTML (from the kit's RichTextEditor). */
   html: string;
+  /** The body as plain text, with `format="text"`. */
+  text?: string;
   /** Include the signature (default true). */
   signature?: boolean;
   attachments?: MailComposerAttachment[];
@@ -5567,6 +5646,22 @@ export interface MailComposerProps extends BaseProps {
   before?: ReactNode;
   /** A "…" menu in the head: print, download as .eml, save to your drive … */
   menuItems?: (MenuItem | "-")[];
+  /**
+   * `"text"`: a plain text field (the draft's `text`) for mail sent as text/plain, where bold or
+   * a list would be lost; default `"html"` with the RichTextEditor.
+   */
+  format?: "html" | "text";
+  /** The quoted original under the text and the signature, folded until opened. */
+  quote?: ReactNode;
+  /** A close button that keeps the draft (beside `onDiscard`, which throws it away). */
+  onClose?: () => void;
+  /**
+   * Quick choices before the date and time of "Send later" (default tomorrow morning, tomorrow
+   * afternoon and next Monday morning, in `UIProvider timeZone`); `false` shows only the fields.
+   */
+  scheduleOptions?: { label: string; at: Date }[] | false;
+  /** Why this address has no signature: the switch is off and disabled with this word. */
+  signatureUnavailable?: string;
 }
 export interface MailFolder {
   id: string;
@@ -5575,7 +5670,16 @@ export interface MailFolder {
   role?:
     "inbox" | "drafts" | "sent" | "scheduled" | "starred" | "archive" | "junk" | "trash" | "outbox";
   unread?: number;
+  /**
+   * A count that is not unread mail (drafts waiting, planned mails): shown in place of `unread`,
+   * read out as `countLabel` (default the number).
+   */
+  count?: number;
+  /** `"signal"`: the count in the signal colour (something waits for a person). */
+  countTone?: "neutral" | "signal";
+  countLabel?: string;
   icon?: IconName;
+  /** A link to the folder; with `onSelect` the pick is yours and the link is not followed (a new tab still is). */
   href?: string;
   children?: MailFolder[];
 }
@@ -5587,9 +5691,20 @@ export interface MailFoldersProps extends BaseProps {
   onSelect?: (id: string | null) => void;
   /** Folders with children open at first. */
   defaultOpen?: string[];
-  /** New folder (at the top level or inside `parent`). */
-  onCreate?: (name: string, parent: string | null) => void;
-  onRename?: (id: string, name: string) => void;
+  /**
+   * New folder (at the top level or inside `parent`). Return (or resolve) a string to refuse the
+   * name with that message (the server cannot take it); the editor stays open. A rejection shows
+   * its message.
+   */
+  onCreate?: (name: string, parent: string | null) => void | string | Promise<void | string>;
+  /** Rename an own folder; a returned string refuses it like `onCreate`. */
+  onRename?: (id: string, name: string) => void | string | Promise<void | string>;
+  /** Where a new folder goes, picked beside its name (the top level or any folder `canCreateIn` allows). */
+  parentPicker?: boolean;
+  /** Folders a new folder may go into (default all); the others offer no "New folder inside". */
+  canCreateIn?: (folder: MailFolder) => boolean;
+  /** The text of the delete and empty confirmations ("12 mails go to the trash"). */
+  confirmMessage?: (folder: MailFolder, kind: "delete" | "empty") => string;
   /** Delete an own folder (after a confirmation). */
   onDelete?: (id: string) => void;
   /** Empty trash or junk (after a confirmation). */
@@ -5621,6 +5736,13 @@ export interface MailFilterBarProps extends BaseProps {
   /** Messages matching, shown at the end. */
   count?: number;
   label?: string;
+  /** The toggles your server can filter by, in this order of choice (default all three). */
+  toggles?: ("unread" | "starred" | "attachments")[];
+  /**
+   * Filters of your own (a project, an address) as removable chips; "Clear filters" removes them
+   * too.
+   */
+  chips?: { id: string; label: string; onRemove: () => void }[];
 }
 export interface MailRuleCondition {
   field: "from" | "to" | "subject" | "body";
@@ -5640,6 +5762,8 @@ export interface MailRule {
   match?: "all" | "any";
   conditions: MailRuleCondition[];
   actions: MailRuleAction[];
+  /** No further rule runs after this one matched (with `stopOption`). */
+  stop?: boolean;
 }
 export interface MailRulesEditorProps extends BaseProps {
   value?: MailRule[];
@@ -5649,6 +5773,14 @@ export interface MailRulesEditorProps extends BaseProps {
   folders?: Option[];
   /** Agents for "Hand to agent" (the action shows only with agents). */
   agents?: Option[];
+  /** The fields, operators and actions your mail server knows, in this order (default all). */
+  fields?: MailRuleCondition["field"][];
+  ops?: MailRuleCondition["op"][];
+  actionTypes?: MailRuleAction["type"][];
+  /** A checkbox per rule: no further rule after this one (`MailRule.stop`). */
+  stopOption?: boolean;
+  /** Up and down buttons per rule: rules run in their order. */
+  reorderable?: boolean;
   /** Shows "Save rules". */
   onSave?: (rules: MailRule[]) => void;
   saving?: boolean;
@@ -5669,12 +5801,47 @@ export interface AutoReplyEditorProps extends BaseProps {
   value?: AutoReplyValue;
   defaultValue?: AutoReplyValue;
   onChange?: (value: AutoReplyValue) => void;
+  /**
+   * Start and end with a time of day: moments, picked and shown in `UIProvider timeZone`
+   * (default: whole days, as they are on the calendar).
+   */
+  withTime?: boolean;
+  /** `false` leaves out "Only reply to my contacts" (your server cannot do it). */
+  contactsOnly?: boolean;
+  /** The hint under the fields in place of the built-in one; `null` leaves it out. */
+  hint?: ReactNode;
   onSave?: (value: AutoReplyValue) => void;
   saving?: boolean;
   /** Above the fields (the mailbox it is for, a note). */
   before?: ReactNode;
   /** More controls next to "Save". */
   footer?: ReactNode;
+}
+export interface MailWorkspaceProps extends BaseProps {
+  /** The folders pane (e.g. `MailFolders` and `AccountSwitcher`); omitted: list and reader only. */
+  folders?: ReactNode;
+  /** The list pane (e.g. `MailFilterBar` and `InboxList`). */
+  list: ReactNode;
+  /** The open mail (e.g. `MailThread`); omitted: an empty state (`empty`). */
+  reader?: ReactNode;
+  /** Shown in the reader while no mail is open (default "No message open"). */
+  empty?: ReactNode;
+  /**
+   * The pane narrow screens (below 760px) show: folders, list or the open mail. Picking a folder
+   * shows the list, opening a mail shows the reader, the back buttons go back. Controlled or not;
+   * with routes pass `view` from the route and `backButton={false}`. Wide screens show all panes.
+   */
+  view?: "folders" | "list" | "reader";
+  defaultView?: "folders" | "list" | "reader";
+  onViewChange?: (view: "folders" | "list" | "reader") => void;
+  /** The built-in back buttons on narrow screens (default true). */
+  backButton?: boolean;
+  /** Text of the way back to the list (default "Back to the list"). */
+  listLabel?: string;
+  /** Text of the way from the list to the folders (default "Folders"). */
+  foldersLabel?: string;
+  /** Names the workspace as a region ("Mail"). */
+  label?: string;
 }
 export interface MailRoute {
   address: string;
@@ -5720,6 +5887,23 @@ export interface FileBrowserItem {
   alt?: string;
   /** Address of the file in your app ("Open" in the preview, with `linkAs`). */
   href?: string;
+  /**
+   * What the account may do with this item (your storage says so per file): `false` leaves the
+   * action out of its menu, the keys and the bulk bar (default: allowed).
+   */
+  canRename?: boolean;
+  canMove?: boolean;
+  canTrash?: boolean;
+}
+/** An extra column of `FileBrowser`'s list view (owner, status …). */
+export interface FileBrowserColumn {
+  id: string;
+  /** The column heading. */
+  label: string;
+  /** The cell for an item. */
+  value: (item: FileBrowserItem) => ReactNode;
+  /** Width in px (default 120). */
+  width?: number;
 }
 export interface FileBrowserFolder {
   id: string;
@@ -5745,6 +5929,8 @@ export interface FileBrowserUpload {
   parts?: number;
   /** Why it failed (shows the row in the danger colour). */
   error?: string;
+  /** A word on the step it is in ("Being checked", "Going to the drive"), shown instead of the percent. */
+  note?: string;
 }
 export interface FileBrowserProps extends BaseProps {
   /** `"glass"` for a translucent surface over a map, photo or video; `"solid"` opts out inside a glass provider. */
@@ -5811,6 +5997,52 @@ export interface FileBrowserProps extends BaseProps {
   label?: string;
   /** More controls in the toolbar. */
   actions?: ReactNode;
+  /** More columns in the list view, between the name and the date (hidden on narrow screens). */
+  columns?: FileBrowserColumn[];
+}
+/** A folder or file `FilePicker` lists. */
+export interface FilePickerEntry {
+  id: string;
+  name: string;
+  /** `"folder"` (default) or a file kind; without it a file's kind comes from `mime` or the extension. */
+  kind?: FileKind | "folder" | "file";
+  mime?: string;
+  /** Folders: `false` when it has no subfolders (no "Open" step). */
+  hasChildren?: boolean;
+  /** A short line beside the name (size, date, owner). */
+  meta?: string;
+  /** Shown but not pickable. */
+  disabled?: boolean;
+}
+export interface FilePickerProps extends BaseProps {
+  /** Pick a folder (default; files are not listed) or a file (folders only open). */
+  pick?: "folder" | "file";
+  /**
+   * The entries of a level: the top level with `null`, then the inside of each folder opened, with
+   * the picked `root`. Loaded on demand and kept while the picker is open.
+   */
+  load: (parentId: string | null, root?: string) => Promise<FilePickerEntry[]> | FilePickerEntry[];
+  /**
+   * Places to start from (a shared folder, a project's folder): a segmented switch above the list.
+   * In folder mode the place itself is picked while nothing inside it is.
+   */
+  roots?: { id: string; label: string }[];
+  defaultRoot?: string;
+  /** What was picked, with the folders above it from the top level. */
+  onPick: (entry: FilePickerEntry, trail: FilePickerEntry[]) => void;
+  /** Ids that cannot be picked or opened (the folders being moved). */
+  skip?: string[];
+  /** Shown while open (controlled); without it, render the picker only while open. */
+  open?: boolean;
+  onClose?: () => void;
+  /** In place, as part of a page or a demo (see `Modal inline`). */
+  inline?: boolean;
+  /** Heading (default "Choose a folder" / "Choose a file"). */
+  title?: string;
+  /** A line under the heading. */
+  text?: string;
+  /** The confirming button (default "Choose"). */
+  confirmLabel?: string;
 }
 
 /** A line for `invoiceTotals`: quantity, unit price, VAT rate and discount in percent. */

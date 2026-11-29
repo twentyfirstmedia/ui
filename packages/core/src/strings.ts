@@ -1716,8 +1716,14 @@ export interface UIStrings {
   mailThreadMenu: string;
   mailAttachmentMenu: (name: string) => string;
 }
+export interface UIStrings {
+  mailAddresses: string;
+  mailNoAddress: string;
+}
 export const MAIL_STRINGS: Pick<
   UIStrings,
+  | "mailAddresses"
+  | "mailNoAddress"
   | "allInboxes"
   | "addressCount"
   | "findAddress"
@@ -1737,6 +1743,8 @@ export const MAIL_STRINGS: Pick<
   | "mailThreadMenu"
   | "mailAttachmentMenu"
 > = {
+  mailAddresses: "Addresses",
+  mailNoAddress: "No address matches",
   mailMessageMenu: (what) => `More actions for ${what}`,
   mailThreadMenu: "More actions for this conversation",
   mailAttachmentMenu: (name) => `Actions for ${name}`,
@@ -2849,8 +2857,44 @@ export interface UIStrings {
 export interface UIStrings {
   mailComposerMenu: string;
 }
+export interface UIStrings {
+  mailTomorrowMorning: string;
+  mailTomorrowAfternoon: string;
+  mailMondayMorning: string;
+  mailQuickChoices: string;
+  mailCloseDraft: string;
+  mailShowQuote: string;
+  mailHideQuote: string;
+  mailFolderParent: string;
+  mailTopLevel: string;
+  mailFolderFailed: string;
+  mailRemoveFilter: (label: string) => string;
+  mailRuleUp: (name: string) => string;
+  mailRuleDown: (name: string) => string;
+  mailRuleStop: string;
+  mailBackToList: string;
+  mailShowFolders: string;
+  mailNoneOpen: string;
+}
 export const WEBMAIL_STRINGS: Pick<
   UIStrings,
+  | "mailTomorrowMorning"
+  | "mailTomorrowAfternoon"
+  | "mailMondayMorning"
+  | "mailQuickChoices"
+  | "mailCloseDraft"
+  | "mailShowQuote"
+  | "mailHideQuote"
+  | "mailFolderParent"
+  | "mailTopLevel"
+  | "mailFolderFailed"
+  | "mailRemoveFilter"
+  | "mailRuleUp"
+  | "mailRuleDown"
+  | "mailRuleStop"
+  | "mailBackToList"
+  | "mailShowFolders"
+  | "mailNoneOpen"
   | "cancel"
   | "send"
   | "removeItem"
@@ -2973,6 +3017,23 @@ export const WEBMAIL_STRINGS: Pick<
   | "mailWithAttachments"
   | "mailComposerMenu"
 > = {
+  mailTomorrowMorning: "Tomorrow morning",
+  mailTomorrowAfternoon: "Tomorrow afternoon",
+  mailMondayMorning: "Monday morning",
+  mailQuickChoices: "Quick choices",
+  mailCloseDraft: "Close and keep the draft",
+  mailShowQuote: "Show quoted text",
+  mailHideQuote: "Hide quoted text",
+  mailFolderParent: "Inside",
+  mailTopLevel: "Top level",
+  mailFolderFailed: "The folder could not be saved.",
+  mailRemoveFilter: (label) => `Remove filter ${label}`,
+  mailRuleUp: (name) => `Move ${name} up`,
+  mailRuleDown: (name) => `Move ${name} down`,
+  mailRuleStop: "Don’t apply further rules after this one",
+  mailBackToList: "Back to the list",
+  mailShowFolders: "Folders",
+  mailNoneOpen: "No message open",
   mailComposerMenu: "More actions for this message",
   cancel: "Cancel",
   send: "Send",
@@ -3310,8 +3371,18 @@ export interface UIStrings {
   noSubfolders: string;
   openFolder: (name: string) => string;
 }
+export interface UIStrings {
+  chooseFile: string;
+  pick: string;
+  pickPlaces: string;
+  nothingHere: string;
+}
 export const FILES_STRINGS: Pick<
   UIStrings,
+  | "chooseFile"
+  | "pick"
+  | "pickPlaces"
+  | "nothingHere"
   | "files"
   | "searchFiles"
   | "gridView"
@@ -3361,6 +3432,10 @@ export const FILES_STRINGS: Pick<
   | "noSubfolders"
   | "openFolder"
 > = {
+  chooseFile: "Choose a file",
+  pick: "Choose",
+  pickPlaces: "Places",
+  nothingHere: "Nothing here",
   newMenu: "New",
   folderTrail: "Folder path",
   allFolders: "All folders",

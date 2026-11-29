@@ -28,6 +28,8 @@ import type {
   FileBrowserItem,
   FileBrowserProps,
   FileKind,
+  FilePickerEntry,
+  FilePickerProps,
   MenuItem,
   TreeItem,
 } from "./types.js";
@@ -80,47 +82,57 @@ function toTree(folders: FileBrowserFolder[], skip: Set<string>): TreeItem[] {
 
 type Ask = { kind: "folder" | "move" | "trash"; ids: string[] } | null;
 
+const isFolder = (e: FilePickerEntry) => !e.kind || e.kind === "folder";
+
 /**
- * The move picker for folders loaded on demand: the folders of one level as radios, "Open" goes
- * one level down (and picks that folder), the trail goes back up.
+ * A picker for folders or files loaded on demand: the entries of one level, the trail back up.
+ * Folder mode: folders as radios, "Open" goes one level down and picks that folder. File mode:
+ * folders open, files are the radios.
  */
-function LazyFolderPicker(p: {
-  load: (parentId: string | null) => Promise<FileBrowserFolder[]> | FileBrowserFolder[];
+function LazyPicker(p: {
+  load: (parentId: string | null, root?: string) => Promise<FilePickerEntry[]> | FilePickerEntry[];
+  pick: "folder" | "file";
+  root?: string;
+  /** The trail's first step (default "All folders"). */
+  rootLabel?: string;
   skip: Set<string>;
   value: string | undefined;
-  onChange: (id: string | undefined) => void;
+  onChange: (entry: FilePickerEntry | undefined, trail: FilePickerEntry[]) => void;
 }) {
   const t = useStrings(FILES_STRINGS);
   const name = useId("fbpick");
-  const [trail, setTrail] = React.useState<FileBrowserFolder[]>([]);
-  const [cache, setCache] = React.useState<Record<string, FileBrowserFolder[]>>({});
+  const [trail, setTrail] = React.useState<FilePickerEntry[]>([]);
+  const [cache, setCache] = React.useState<Record<string, FilePickerEntry[]>>({});
   const [error, setError] = React.useState(false);
   const level = trail.length ? trail[trail.length - 1]!.id : null;
   const key = level ?? "";
   const load = React.useRef(p.load);
   load.current = p.load;
+  const root = p.root;
   React.useEffect(() => {
     if (cache[key]) return;
     let live = true;
     setError(false);
-    Promise.resolve(load.current(level)).then(
+    Promise.resolve(root === undefined ? load.current(level) : load.current(level, root)).then(
       (list) => live && setCache((c) => ({ ...c, [key]: list })),
       () => live && setError(true),
     );
     return () => {
       live = false;
     };
-  }, [key, level, cache]);
-  const list = (cache[key] || []).filter((f) => !p.skip.has(f.id));
-  const go = (next: FileBrowserFolder[]) => {
+  }, [key, level, cache, root]);
+  const files = p.pick === "file";
+  const list = (cache[key] || []).filter((f) => !p.skip.has(f.id) && (files || isFolder(f)));
+  const go = (next: FilePickerEntry[]) => {
     setTrail(next);
-    p.onChange(next.length ? next[next.length - 1]!.id : undefined);
+    if (files) p.onChange(undefined, next);
+    else p.onChange(next[next.length - 1], next.slice(0, -1));
   };
   return (
     <div className="tf-fb-lazy">
       <nav className="tf-fb-lazy-trail" aria-label={t.folderTrail}>
         <button type="button" className="tf-linkbtn" onClick={() => go([])}>
-          {t.allFolders}
+          {p.rootLabel || t.allFolders}
         </button>
         {trail.map((f, i) => (
           <React.Fragment key={f.id}>
@@ -145,36 +157,155 @@ function LazyFolderPicker(p: {
           <Spinner label={t.loadingFolders} />
         </p>
       ) : list.length === 0 ? (
-        <p className="tf-fb-lazy-note">{t.noSubfolders}</p>
+        <p className="tf-fb-lazy-note">{files ? t.nothingHere : t.noSubfolders}</p>
       ) : (
-        <ul className="tf-fb-lazy-list" role="radiogroup" aria-label={t.chooseFolder}>
-          {list.map((f) => (
-            <li key={f.id}>
-              <label className={cx("tf-radio", "tf-fb-lazy-row", p.value === f.id && "on")}>
-                <input
-                  type="radio"
-                  name={name}
-                  checked={p.value === f.id}
-                  onChange={() => p.onChange(f.id)}
-                />
-                <span className="tf-radio-dot" aria-hidden />
-                <Icon name="folder" size={16} />
-                <span>{f.name}</span>
-              </label>
-              {f.hasChildren !== false && (
-                <IconButton
-                  icon="chevronRight"
-                  size="sm"
-                  variant="ghost"
-                  label={t.openFolder(f.name)}
-                  onClick={() => go([...trail, f])}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+        <div
+          className="tf-fb-lazy-list"
+          role="radiogroup"
+          aria-label={files ? t.chooseFile : t.chooseFolder}
+        >
+          {list.map((f) => {
+            const folder = isFolder(f);
+            const kind = folder
+              ? "folder"
+              : fileKindOf({ ...f, kind: f.kind === "file" ? undefined : f.kind });
+            const icon: IconName = folder
+              ? "folder"
+              : kind === "img"
+                ? "image"
+                : kind === "sheet"
+                  ? "chart"
+                  : "file";
+            const text = (
+              <>
+                <Icon name={icon} size={16} />
+                <span className="tf-fb-lazy-name">{f.name}</span>
+                {f.meta && <small className="tf-fb-lazy-meta">{f.meta}</small>}
+              </>
+            );
+            return (
+              <div key={f.id} className="tf-fb-lazy-item">
+                {files && folder ? (
+                  <button
+                    type="button"
+                    className="tf-fb-lazy-row tf-fb-lazy-open"
+                    disabled={f.disabled}
+                    onClick={() => go([...trail, f])}
+                  >
+                    {text}
+                    <Icon name="chevronRight" size={14} />
+                  </button>
+                ) : (
+                  <label
+                    className={cx(
+                      "tf-radio",
+                      "tf-fb-lazy-row",
+                      p.value === f.id && "on",
+                      f.disabled && "disabled",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={name}
+                      checked={p.value === f.id}
+                      disabled={f.disabled}
+                      onChange={() => p.onChange(f, trail)}
+                    />
+                    <span className="tf-radio-dot" aria-hidden />
+                    {text}
+                  </label>
+                )}
+                {!files && f.hasChildren !== false && (
+                  <IconButton
+                    icon="chevronRight"
+                    size="sm"
+                    variant="ghost"
+                    label={t.openFolder(f.name)}
+                    onClick={() => go([...trail, f])}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A folder or a file picked in a dialog, loaded on demand (the drive's folder picker on its own:
+ * "Save to drive", "Attach from drive").
+ */
+export function FilePicker(p: FilePickerProps) {
+  const t = useStrings(FILES_STRINGS);
+  const mode = p.pick ?? "folder";
+  const roots = p.roots || [];
+  const [root, setRoot] = React.useState<string | undefined>(p.defaultRoot ?? roots[0]?.id);
+  const [sel, setSel] = React.useState<{ entry: FilePickerEntry; trail: FilePickerEntry[] } | null>(
+    null,
+  );
+  const open = p.open ?? true;
+  React.useEffect(() => {
+    if (open) setSel(null);
+  }, [open]);
+  const place = roots.find((r) => r.id === root);
+  const placeEntry: FilePickerEntry | undefined = place
+    ? { id: place.id, name: place.label, kind: "folder" }
+    : undefined;
+  const chosen = sel ?? (mode === "folder" && placeEntry ? { entry: placeEntry, trail: [] } : null);
+  const confirm = () => {
+    if (!chosen) return;
+    const trail =
+      placeEntry && chosen.entry.id !== placeEntry.id
+        ? [placeEntry, ...chosen.trail]
+        : chosen.trail;
+    p.onPick(chosen.entry, trail);
+  };
+  return (
+    <Modal
+      open={p.open}
+      inline={p.inline}
+      onClose={p.onClose}
+      className={p.className}
+      style={p.style}
+      icon={mode === "folder" ? "folder" : "file"}
+      title={p.title || (mode === "folder" ? t.chooseFolder : t.chooseFile)}
+      text={p.text}
+      actions={[
+        <Button key="c" variant="ghost" onClick={p.onClose}>
+          {t.cancel}
+        </Button>,
+        <Button key="ok" disabled={!chosen} onClick={confirm}>
+          {p.confirmLabel || t.pick}
+        </Button>,
+      ]}
+    >
+      {roots.length > 1 && (
+        <Segmented
+          size="sm"
+          label={t.pickPlaces}
+          value={root}
+          onChange={(v) => {
+            setRoot(v as string);
+            setSel(null);
+          }}
+          options={roots.map((r) => ({ value: r.id, label: r.label }))}
+        />
+      )}
+      <div className="tf-fb-picker">
+        <LazyPicker
+          key={root ?? ""}
+          load={p.load}
+          pick={mode}
+          root={root}
+          rootLabel={place?.label}
+          skip={new Set(p.skip || [])}
+          value={sel?.entry.id}
+          onChange={(entry, trail) => setSel(entry ? { entry, trail } : null)}
+        />
+      </div>
+    </Modal>
   );
 }
 
@@ -271,7 +402,7 @@ export function FileBrowser(p: FileBrowserProps) {
     if (previewKind(i) && p.previewOnOpen !== false) setPreview(i.id);
   };
   const startRename = (i: FileBrowserItem) => {
-    if (!p.onRename) return;
+    if (!p.onRename || i.canRename === false) return;
     setDraft(i.name);
     setRenaming(i.id);
   };
@@ -289,16 +420,20 @@ export function FileBrowser(p: FileBrowserProps) {
   const askTrash = (ids: string[]) => setAsk({ kind: "trash", ids });
   const selIds = selected.filter((id) => byId.has(id));
   const canMove = !!p.onMove && !!(p.folders || p.loadFolders);
+  /** Every one of these items allows the action (rights per item from the app). */
+  const allow = (ids: string[], right: "canRename" | "canMove" | "canTrash") =>
+    ids.every((id) => byId.get(id)?.[right] !== false);
 
   const menuFor = (i: FileBrowserItem): (MenuItem | "-")[] => {
     const ids = [i.id];
     const items: (MenuItem | "-")[] = [{ label: t.open, icon: "eye", onClick: () => open(i) }];
-    if (p.onRename)
+    if (p.onRename && i.canRename !== false)
       items.push({ label: t.rename, icon: "edit", shortcut: "F2", onClick: () => startRename(i) });
-    if (canMove) items.push({ label: t.moveTo, icon: "folderInput", onClick: () => askMove(ids) });
+    if (canMove && i.canMove !== false)
+      items.push({ label: t.moveTo, icon: "folderInput", onClick: () => askMove(ids) });
     if (p.onDownload && fileKindOf(i) !== "folder")
       items.push({ label: t.download, icon: "download", onClick: () => p.onDownload?.(ids) });
-    if (p.onTrash)
+    if (p.onTrash && i.canTrash !== false)
       items.push("-", {
         label: t.moveToTrash,
         icon: "trash",
@@ -318,7 +453,8 @@ export function FileBrowser(p: FileBrowserProps) {
       startRename(i);
     } else if ((e.key === "Delete" || e.key === "Backspace") && p.onTrash) {
       e.preventDefault();
-      askTrash(on.has(i.id) ? selIds : [i.id]);
+      const ids = on.has(i.id) ? selIds : [i.id];
+      if (allow(ids, "canTrash")) askTrash(ids);
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
       setSelected(shown.map((x) => x.id));
@@ -396,6 +532,12 @@ export function FileBrowser(p: FileBrowserProps) {
               {metaOf(i)}
               {i.shared && <Icon name="users" size={12} label={t.shared} />}
             </span>
+            {view === "list" &&
+              cols.map((c) => (
+                <span key={c.id} className="tf-fb-col extra" style={colWidth(c)}>
+                  {c.value(i)}
+                </span>
+              ))}
             {view === "list" && <span className="tf-fb-col date">{when(i.modified)}</span>}
             {view === "list" && (
               <span className="tf-fb-col size">{folder ? "" : size(i.size)}</span>
@@ -428,6 +570,9 @@ export function FileBrowser(p: FileBrowserProps) {
   };
 
   const doneAsk = () => setAsk(null);
+  const cols = p.columns || [];
+  const colWidth = (c: { width?: number }) =>
+    ({ "--fb-col-w": (c.width ?? 120) + "px" }) as React.CSSProperties;
   const movingIds = ask?.kind === "move" ? ask.ids : [];
 
   return (
@@ -577,7 +722,10 @@ export function FileBrowser(p: FileBrowserProps) {
                     [
                       u.size != null ? size(u.size) : "",
                       u.parts && u.parts > 1 ? t.uploadPart(u.part ?? 0, u.parts) : "",
-                      u.progress >= 100 ? t.fileUploaded : t.uploadPercent(Math.round(u.progress)),
+                      u.note ??
+                        (u.progress >= 100
+                          ? t.fileUploaded
+                          : t.uploadPercent(Math.round(u.progress))),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -618,6 +766,11 @@ export function FileBrowser(p: FileBrowserProps) {
           </label>
           {view === "list" && (
             <>
+              {cols.map((c) => (
+                <span key={c.id} className="tf-fb-col extra" style={colWidth(c)} aria-hidden>
+                  {c.label}
+                </span>
+              ))}
               <span className="tf-fb-col date" aria-hidden>
                 {t.modified}
               </span>
@@ -635,7 +788,14 @@ export function FileBrowser(p: FileBrowserProps) {
           <Spinner label={t.loadingFiles} />
         </div>
       ) : shown.length ? (
-        <ul ref={list} className={cx("tf-fb-items", view)} aria-labelledby={uid + "-n"}>
+        <ul
+          ref={list}
+          className={cx("tf-fb-items", view, cols.length > 0 && "with-cols")}
+          style={
+            cols.length ? ({ "--fb-cols": cols.length + 2 } as React.CSSProperties) : undefined
+          }
+          aria-labelledby={uid + "-n"}
+        >
           {shown.map(item)}
         </ul>
       ) : (
@@ -670,10 +830,10 @@ export function FileBrowser(p: FileBrowserProps) {
                 },
               ]
             : []),
-          ...(canMove
+          ...(canMove && allow(selIds, "canMove")
             ? [{ label: t.move, icon: "folderInput" as IconName, onClick: () => askMove(selIds) }]
             : []),
-          ...(p.onRename && selIds.length === 1
+          ...(p.onRename && selIds.length === 1 && allow(selIds, "canRename")
             ? [
                 {
                   label: t.rename,
@@ -685,7 +845,7 @@ export function FileBrowser(p: FileBrowserProps) {
                 },
               ]
             : []),
-          ...(p.onTrash
+          ...(p.onTrash && allow(selIds, "canTrash")
             ? [
                 {
                   label: t.moveToTrash,
@@ -791,11 +951,12 @@ export function FileBrowser(p: FileBrowserProps) {
         >
           <div className="tf-fb-picker">
             {p.loadFolders ? (
-              <LazyFolderPicker
+              <LazyPicker
                 load={p.loadFolders}
+                pick="folder"
                 skip={new Set(movingIds)}
                 value={target}
-                onChange={setTarget}
+                onChange={(f) => setTarget(f?.id)}
               />
             ) : (
               <TreeView

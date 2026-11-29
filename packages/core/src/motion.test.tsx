@@ -51,16 +51,17 @@ describe("motion", () => {
 
   it("a closing dialog stays for --dur-exit, inert and marked, then leaves", () => {
     root.style.setProperty("--dur-exit", "200ms");
-    const { rerender, container } = render(<Modal open title="Delete" />);
+    // a Modal lies over the page (in a portal); `inline` keeps it in place
+    const { rerender } = render(<Modal open title="Delete" />);
     rerender(<Modal open={false} title="Delete" />);
-    const wrap = container.querySelector(".tf-modal-wrap") as HTMLElement;
+    const wrap = document.querySelector(".tf-overlay") as HTMLElement;
     expect(wrap).toBeTruthy();
     expect(wrap.hasAttribute("data-closing")).toBe(true);
     expect(wrap.hasAttribute("inert")).toBe(true);
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    expect(container.querySelector(".tf-modal-wrap")).toBeNull();
+    expect(document.querySelector(".tf-overlay")).toBeNull();
   });
 
   it("reopening during the exit keeps the layer", () => {
@@ -79,22 +80,24 @@ describe("motion", () => {
   it("with motion off or no exit duration, layers leave at once", () => {
     const a = render(<Modal open title="A" />);
     a.rerender(<Modal open={false} title="A" />);
-    expect(a.container.querySelector(".tf-modal-wrap")).toBeNull();
+    expect(document.querySelector(".tf-overlay")).toBeNull();
     cleanup();
     root.style.setProperty("--dur-exit", "200ms");
     root.setAttribute("data-motion", "off");
     const b = render(<Modal open title="B" />);
     b.rerender(<Modal open={false} title="B" />);
-    expect(b.container.querySelector(".tf-modal-wrap")).toBeNull();
+    expect(document.querySelector(".tf-overlay")).toBeNull();
   });
 
   it("Modal and Drawer without `open` render as before", () => {
     const { container } = render(
       <>
         <Modal title="Always" />
+        <Modal inline title="In place" />
         <Drawer title="Always" />
       </>,
     );
+    expect(document.querySelector(".tf-overlay .tf-modal")).toBeTruthy();
     expect(container.querySelector(".tf-modal-wrap")).toBeTruthy();
     expect(container.querySelector(".tf-drawer-wrap")).toBeTruthy();
   });

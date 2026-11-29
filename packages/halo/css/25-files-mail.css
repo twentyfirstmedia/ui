@@ -1,0 +1,383 @@
+/* ── 0.17: follow-ups from apps' drive and webmail ── */
+
+/* FileBrowser: more columns in the list */
+.tf-fb-items.list.with-cols .tf-fb-open {
+  grid-template-columns: 32px minmax(0, 1fr) repeat(var(--fb-cols, 2), auto);
+}
+.tf-fb-col.extra {
+  width: var(--fb-col-w, 120px);
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* FilePicker and the move picker: files, meta and folders that only open */
+.tf-fb-lazy-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf-fb-lazy-row > .tf-fb-lazy-meta {
+  flex: none;
+  color: var(--ink-muted);
+  font: 500 12px/16px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.tf-fb-lazy-row.disabled {
+  color: var(--ink-subtle);
+  cursor: not-allowed;
+}
+.tf-fb-lazy-open {
+  display: flex;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.tf-fb-lazy-open:hover {
+  background: var(--surface-sunken);
+}
+.tf-fb-lazy-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tf-fb-lazy-open:disabled {
+  color: var(--ink-subtle);
+  cursor: not-allowed;
+}
+.tf-fb-lazy-open > svg:last-child {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+/* InboxList: one line per mail */
+.tf-inboxlist.compact {
+  gap: 0;
+}
+.tf-inboxlist.compact .tf-mailrow {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.tf-inboxlist.compact li.tf-mailrow {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.tf-inboxlist.compact .tf-mailrow-open {
+  padding: 8px 0;
+}
+.tf-inboxlist.compact .tf-mailrow-main {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.tf-inboxlist.compact .tf-mailrow-top {
+  display: contents;
+}
+.tf-inboxlist.compact .tf-mailrow-top > b {
+  grid-column: 1;
+  grid-row: 1;
+}
+.tf-inboxlist.compact .tf-mailrow-top > svg {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: 0;
+}
+.tf-inboxlist.compact .tf-mailrow-subject {
+  grid-column: 3;
+  grid-row: 1;
+}
+.tf-inboxlist.compact .tf-mailrow-snippet {
+  display: none;
+}
+.tf-inboxlist.compact .tf-mailrow-tags {
+  grid-column: 4;
+  grid-row: 1;
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+.tf-inboxlist.compact .tf-mailrow-top > small {
+  grid-column: 5;
+  grid-row: 1;
+}
+.tf-inboxlist.compact .tf-mailrow-dot,
+.tf-inboxlist.compact li.tf-mailrow > .tf-mailrow-dot {
+  margin-top: 0;
+}
+.tf-inboxlist.compact .tf-mailrow-check {
+  padding-top: 0;
+}
+.tf-inboxlist.compact .tf-mailrow-star {
+  margin-top: 0;
+}
+@container (max-width: 560px) {
+  .tf-inboxlist.compact .tf-mailrow-main {
+    grid-template-columns: minmax(0, 8rem) auto minmax(0, 1fr) auto;
+  }
+  .tf-inboxlist.compact .tf-mailrow-tags {
+    display: none;
+  }
+  .tf-inboxlist.compact .tf-mailrow-top > small {
+    grid-column: 4;
+  }
+}
+
+/* AccountSwitcher: groups, notes, the entry under the keys */
+.tf-acct-group {
+  display: block;
+  padding: 8px 12px 4px;
+}
+.tf-acct-list .tf-option.active {
+  background: var(--accent);
+}
+.tf-acct-list .tf-option.on.active {
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.tf-acct-note.tone-warning {
+  color: var(--warn);
+}
+.tf-acct-note.tone-danger {
+  color: var(--danger);
+}
+.tf-acct-empty {
+  margin: 0;
+  padding: 8px 12px;
+  font: 500 13px/18px var(--font-sans);
+  color: var(--ink-muted);
+}
+
+/* MailComposer: plain text, the quote, attachment states, quick "Send later" */
+.tf-mcomp-text {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: 500 14px/22px var(--font-sans);
+}
+.tf-mcomp-sig-note {
+  font: 500 12px/16px var(--font-sans);
+  color: var(--ink-muted);
+}
+.tf-mcomp-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tf-mcomp-quote-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+.tf-mcomp-quote-text {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line-strong);
+  font: 500 13px/20px var(--font-sans);
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tf-mcomp-file-thumb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.tf-mcomp-later-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.tf-mcomp-later-quick .tf-option {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.tf-mcomp-later-quick .tf-option:hover {
+  background: var(--accent);
+}
+.tf-mcomp-later-quick .tf-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tf-mcomp-later-quick small {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* MailFolders: counts that wait for a person, the editor with its parent and refusal */
+.tf-nav-count.signal {
+  background: var(--signal-bg);
+  color: var(--signal);
+}
+.tf-mfolder-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+.tf-mfolder-form .tf-mfolder-edit {
+  flex: 1 1 120px;
+}
+.tf-mfolder-parent {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 32px;
+}
+.tf-mfolder-form.invalid .tf-mfolder-edit {
+  border-color: var(--danger);
+}
+.tf-mfolder-error {
+  flex: 1 1 100%;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--danger);
+}
+
+/* MailFilterBar: the app's own filters as chips */
+.tf-mfilters .tf-mfilter-chip {
+  box-sizing: border-box;
+  gap: 4px;
+  padding-right: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.tf-mfilter-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf-mfilter-chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tf-mfilter-chip button:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.tf-mfilter-chip button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* MailRulesEditor: no further rule after this one */
+.tf-mrule-stop {
+  align-self: flex-start;
+}
+
+/* MailWorkspace: folders, list and the open mail on hairlines; one pane on phones */
+.tf-mailws-frame {
+  container: tf-mailws / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.tf-mailws {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  min-height: 0;
+}
+.tf-mailws.with-folders {
+  grid-template-columns: 232px minmax(280px, 360px) minmax(0, 1fr);
+}
+.tf-mailws > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+.tf-mailws > div + div {
+  border-left: 1px solid var(--line);
+}
+.tf-mailws > .tf-mailws-reader {
+  padding: 24px;
+}
+.tf-mailws-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 200px;
+  color: var(--ink-muted);
+  font: 500 14px/20px var(--font-sans);
+}
+.tf-mailws-back {
+  display: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin: -8px 0 0 -8px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/18px var(--font-sans);
+  cursor: pointer;
+}
+.tf-mailws-back:hover {
+  background: var(--accent);
+}
+.tf-mailws-back:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@container tf-mailws (max-width: 1040px) {
+  .tf-mailws.with-folders {
+    grid-template-columns: 200px minmax(240px, 300px) minmax(0, 1fr);
+  }
+}
+@container tf-mailws (max-width: 760px) {
+  .tf-mailws,
+  .tf-mailws.with-folders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tf-mailws > div + div {
+    border-left: 0;
+  }
+  .tf-mailws.view-folders > :is(.tf-mailws-list, .tf-mailws-reader),
+  .tf-mailws.view-list > :is(.tf-mailws-folders, .tf-mailws-reader),
+  .tf-mailws.view-reader > :is(.tf-mailws-folders, .tf-mailws-list) {
+    display: none;
+  }
+  .tf-mailws .tf-mailws-back {
+    display: inline-flex;
+  }
+  .tf-mailws > .tf-mailws-reader {
+    padding: 16px;
+  }
+}

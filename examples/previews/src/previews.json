@@ -623,6 +623,20 @@
     "components": ["MailFilterBar"]
   },
   {
+    "name": "MailWorkspace",
+    "group": "Data",
+    "width": 1280,
+    "height": 640,
+    "components": [
+      "MailWorkspace",
+      "MailFolders",
+      "MailFilterBar",
+      "InboxList",
+      "MailThread",
+      "AccountSwitcher"
+    ]
+  },
+  {
     "name": "MailHtml",
     "group": "Data",
     "width": 800,
@@ -1319,6 +1333,13 @@
     "width": 1100,
     "height": 720,
     "components": ["FileBrowser", "BulkActionBar", "Breadcrumb"]
+  },
+  {
+    "name": "FilePicker",
+    "group": "Overlays",
+    "width": 720,
+    "height": 560,
+    "components": ["FilePicker", "Modal", "Segmented"]
   },
   {
     "name": "TriggerList",
