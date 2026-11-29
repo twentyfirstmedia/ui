@@ -431,6 +431,12 @@ export function MailComposer(p: MailComposerProps) {
   const set = (patch: Partial<MailDraft>) => setDraft({ ...draft, ...patch });
   const [showCc, setShowCc] = React.useState(draft.cc.length > 0);
   const [showBcc, setShowBcc] = React.useState(draft.bcc.length > 0);
+  // `cc`/`bcc` false: no field and no toggle, unless the draft already carries such recipients
+  // (nobody gets the mail without being shown)
+  const ccField = p.cc === false ? draft.cc.length > 0 : showCc;
+  const bccField = p.bcc === false ? draft.bcc.length > 0 : showBcc;
+  const ccToggle = p.cc !== false && !showCc;
+  const bccToggle = p.bcc !== false && !showBcc;
   // "Send later" picks a day and time in the provider's time zone
   const tomorrow = toZoned(new Date(), timeZone);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -586,20 +592,22 @@ export function MailComposer(p: MailComposerProps) {
             suggestions={p.suggestions}
             autoFocus={p.autoFocus}
           />
-          <span className="tf-mcomp-ccbtns">
-            {!showCc && (
-              <button type="button" className="tf-linkbtn" onClick={() => setShowCc(true)}>
-                {t.mailCc}
-              </button>
-            )}
-            {!showBcc && (
-              <button type="button" className="tf-linkbtn" onClick={() => setShowBcc(true)}>
-                {t.mailBcc}
-              </button>
-            )}
-          </span>
+          {(ccToggle || bccToggle) && (
+            <span className="tf-mcomp-ccbtns">
+              {ccToggle && (
+                <button type="button" className="tf-linkbtn" onClick={() => setShowCc(true)}>
+                  {t.mailCc}
+                </button>
+              )}
+              {bccToggle && (
+                <button type="button" className="tf-linkbtn" onClick={() => setShowBcc(true)}>
+                  {t.mailBcc}
+                </button>
+              )}
+            </span>
+          )}
         </div>
-        {showCc && (
+        {ccField && (
           <div className="tf-mcomp-row">
             <span className="tf-mcomp-label" aria-hidden="true">
               {t.mailCc}
@@ -615,7 +623,7 @@ export function MailComposer(p: MailComposerProps) {
             />
           </div>
         )}
-        {showBcc && (
+        {bccField && (
           <div className="tf-mcomp-row">
             <span className="tf-mcomp-label" aria-hidden="true">
               {t.mailBcc}
@@ -736,7 +744,7 @@ export function MailComposer(p: MailComposerProps) {
       <div className="tf-mcomp-foot">
         <div className="tf-mcomp-send">
           <Button icon="send" disabled={!ready || !p.onSend} onClick={send}>
-            {p.sending ? t.mailSending : t.send}
+            {p.sending ? (p.sendingLabel ?? t.mailSending) : (p.sendLabel ?? t.send)}
           </Button>
           {p.onSchedule && (
             <Popover
@@ -1494,14 +1502,21 @@ export function MailRulesEditor(p: MailRulesEditorProps) {
               <span className="tf-mrule-lead" id={`${uid}-${r.id}-if`}>
                 {t.mailIf}
               </span>
-              {select(
-                t.mailMatch,
-                r.match || "all",
-                [
-                  ["all", t.mailMatchAll],
-                  ["any", t.mailMatchAny],
-                ],
-                (m) => update(r.id, { match: m as MailRule["match"] }),
+              {p.matchOption === false ? (
+                // the server knows only "all": said, not offered
+                <span className="tf-mrule-match">
+                  {r.match === "any" ? t.mailMatchAny : t.mailMatchAll}
+                </span>
+              ) : (
+                select(
+                  t.mailMatch,
+                  r.match || "all",
+                  [
+                    ["all", t.mailMatchAll],
+                    ["any", t.mailMatchAny],
+                  ],
+                  (m) => update(r.id, { match: m as MailRule["match"] }),
+                )
               )}
             </div>
             <ul className="tf-mrule-list" aria-labelledby={`${uid}-${r.id}-if`}>

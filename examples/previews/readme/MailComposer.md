@@ -37,3 +37,18 @@ Writing a mail: from (a select when you may send from several addresses), To, Cc
   signatureUnavailable={signature ? undefined : "This address has no signature"}
 />
 ```
+
+- `cc={false}` and `bcc={false}` leave out that field and its toggle (your server or this kind of
+  mail has none). Recipients a draft already carries in `cc` or `bcc` still show, so nobody gets
+  the mail without being seen.
+- `sendLabel` and `sendingLabel` replace the send button's words ("Send", "Sending…"), e.g. when
+  the mail goes to an approval first.
+
+```tsx
+<MailComposer
+  bcc={false}
+  sendLabel="Send for approval"
+  sendingLabel="Asking for approval…"
+  onSend={askForApproval}
+/>
+```

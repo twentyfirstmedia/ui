@@ -433,6 +433,12 @@ export function FileBrowser(p: FileBrowserProps) {
       items.push({ label: t.moveTo, icon: "folderInput", onClick: () => askMove(ids) });
     if (p.onDownload && fileKindOf(i) !== "folder")
       items.push({ label: t.download, icon: "download", onClick: () => p.onDownload?.(ids) });
+    // the app's own actions, kept apart by a line and before the trash
+    const own = (p.itemMenu?.(i) || []).filter(
+      (x, n, a) => x !== "-" || (n > 0 && a[n - 1] !== "-"),
+    );
+    while (own[own.length - 1] === "-") own.pop();
+    if (own.length) items.push("-", ...own);
     if (p.onTrash && i.canTrash !== false)
       items.push("-", {
         label: t.moveToTrash,

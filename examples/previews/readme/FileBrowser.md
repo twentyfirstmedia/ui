@@ -43,3 +43,22 @@ does the uploads; the component shows them and asks.
   defaultView="list"
 />
 ```
+
+- `itemMenu(item)` adds your own actions to an item's "…" menu, for files and folders alike: after
+  the built-in ones, set apart by a line, and before "Move to trash". An item with `href` (and
+  `target`) is a real link, so "Open in Google Drive" opens in a new tab and can be copied.
+
+```tsx
+<FileBrowser
+  items={items}
+  itemMenu={(item) => [
+    {
+      label: "Open in Google Drive",
+      icon: "arrowUpRight",
+      href: item.webViewLink,
+      target: "_blank",
+    },
+    { label: "Copy link", icon: "link", onClick: () => copy(item.webViewLink) },
+  ]}
+/>
+```

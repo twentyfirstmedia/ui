@@ -22,3 +22,10 @@ Rules for incoming mail: if all (or any) of the conditions match (from, to, subj
   reorderable
 />
 ```
+
+- `matchOption={false}` leaves out the choice between all and any conditions when your server
+  knows only one: the rule reads "If all of these match", and new rules get `match: "all"`.
+
+```tsx
+<MailRulesEditor value={rules} onChange={setRules} matchOption={false} />
+```

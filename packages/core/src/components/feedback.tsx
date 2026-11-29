@@ -163,6 +163,29 @@ export function Menu(p: MenuProps) {
             </div>
           );
         }
+        // a link item (not while disabled: a disabled link would still be followed)
+        if (it.href && !check && !it.disabled)
+          return (
+            <a
+              key={i}
+              role="menuitem"
+              className={cx("tf-menu-item", it.danger && "danger")}
+              href={it.href}
+              target={it.target}
+              rel={it.rel ?? (it.target === "_blank" ? "noopener noreferrer" : undefined)}
+              download={it.download === true ? "" : it.download || undefined}
+              onClick={() => run(it)}
+              onKeyDown={(e) => {
+                // Space runs a menu item; a link alone only answers to Enter
+                if (e.key === " ") {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }}
+            >
+              {inner}
+            </a>
+          );
         return (
           <button
             key={i}

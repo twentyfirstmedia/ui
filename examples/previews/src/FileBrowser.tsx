@@ -112,6 +112,15 @@ export default function Preview() {
         { label: "New document", icon: "file", onSelect: () => {} },
         { label: "New sheet", icon: "list", onSelect: () => {} },
       ]}
+      // the app's own actions per file and folder: a link to the item at the storage provider
+      itemMenu={(i) => [
+        {
+          label: "Open in the provider",
+          icon: "arrowUpRight",
+          href: `https://drive.example.com/${i.id}`,
+          target: "_blank",
+        },
+      ]}
     />
   );
 }
