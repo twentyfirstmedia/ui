@@ -1,6 +1,10 @@
 import * as React from "react";
-import { ConsentList } from "@twentyfirstmedia/ui-core";
+import { ConsentList, registerIcons } from "@twentyfirstmedia/ui-core";
 import type { ConsentConnector } from "@twentyfirstmedia/ui-core";
+import { heartPulse } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ heartPulse });
 
 export default function Preview() {
   const [list, setList] = React.useState<ConsentConnector[]>([

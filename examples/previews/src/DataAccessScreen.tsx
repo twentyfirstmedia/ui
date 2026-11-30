@@ -8,8 +8,13 @@ import {
   Panel,
   Stagger,
   Switch,
+  registerIcons,
 } from "@twentyfirstmedia/ui-core";
 import type { ConsentConnector, SidebarGroup } from "@twentyfirstmedia/ui-core";
+import { heartPulse } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ heartPulse });
 
 const NAV: SidebarGroup[] = [
   {

@@ -12,8 +12,13 @@ import {
   SearchField,
   Stagger,
   UIProvider,
+  registerIcons,
 } from "@twentyfirstmedia/ui-core";
 import type { MoodLevel, SidebarGroup } from "@twentyfirstmedia/ui-core";
+import { repeat } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ repeat });
 
 const NAV: SidebarGroup[] = [
   {
