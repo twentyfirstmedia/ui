@@ -13,8 +13,13 @@ import {
   Stagger,
   UIProvider,
   VitalTile,
+  registerIcons,
 } from "@twentyfirstmedia/ui-core";
 import type { MedicationItem, SidebarGroup, SleepSegment } from "@twentyfirstmedia/ui-core";
+import { heartPulse } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ heartPulse });
 
 const NAV: SidebarGroup[] = [
   {

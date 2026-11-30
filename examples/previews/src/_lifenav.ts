@@ -1,4 +1,9 @@
+import { registerIcons } from "@twentyfirstmedia/ui-core";
 import type { SidebarGroup } from "@twentyfirstmedia/ui-core";
+import { plane } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ plane });
 
 /** The navigation of the Life app examples. */
 export const LIFE_NAV: SidebarGroup[] = [

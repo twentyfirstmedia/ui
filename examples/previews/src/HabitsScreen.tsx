@@ -12,8 +12,13 @@ import {
   Stagger,
   Textarea,
   UIProvider,
+  registerIcons,
 } from "@twentyfirstmedia/ui-core";
 import type { Habit, MoodLevel, SidebarGroup } from "@twentyfirstmedia/ui-core";
+import { heartPulse } from "@twentyfirstmedia/ui-core/icons";
+
+// icons from the library, registered here (a component's own registration may be tree-shaken)
+registerIcons({ heartPulse });
 
 const NAV: SidebarGroup[] = [
   {

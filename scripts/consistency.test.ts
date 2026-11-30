@@ -27,13 +27,11 @@ describe("examples", () => {
   it("only use icons of the kit's own set or ones they register (no build warnings)", () => {
     const all = readdirSync(dir).filter((f) => /\.tsx?$/.test(f));
     const src = all.map((f) => [f, readFileSync(join(dir, f), "utf8")] as const);
-    // names handed to registerIcons({ … }) in the examples or by the components themselves
-    const comps = join(ROOT, "packages", "core", "src", "components");
-    const lib = readdirSync(comps)
-      .filter((f) => f.endsWith(".tsx"))
-      .map((f) => readFileSync(join(comps, f), "utf8"));
+    // names handed to registerIcons({ … }) in the examples themselves. A component's own
+    // registration does not count: the docs build drops it with the component when a page uses
+    // the icon (say, in a sidebar) without that component, and the page then warns.
     const registered = new Set<string>();
-    for (const s of [...src.map(([, s]) => s), ...lib])
+    for (const s of src.map(([, s]) => s))
       for (const m of s.matchAll(/registerIcons\(\{([^}]*)\}\)/g))
         for (const entry of (m[1] ?? "").split(",")) registered.add(entry.split(":")[0]!.trim());
     const known = (n: string) => n in ICON_PATHS || registered.has(n);
