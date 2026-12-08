@@ -6477,3 +6477,137 @@ export interface PromptFieldProps extends BaseProps {
   /** The hint "Used word for word" (default true). */
   verbatim?: boolean;
 }
+
+/* ── Creator: posts (creator-posts.tsx) ── */
+/** The formats of a social post: feed 4:5, square 1:1, story and reel 9:16. */
+export type PostFormat = "feed" | "square" | "story" | "reel";
+/** Where a post stands: draft, waiting for review, scheduled, being published, live, failed. */
+export type PostStatus = "draft" | "review" | "scheduled" | "publishing" | "live" | "failed";
+export interface CreatorPost {
+  id: string;
+  /** Default "feed" (4:5). */
+  format?: PostFormat;
+  /** Default "draft". */
+  status?: PostStatus;
+  /** The image, or the poster of a reel or story video. */
+  media?: string;
+  alt?: string;
+  caption?: string;
+  scheduledAt?: Date | string | number;
+  /** When it went live (shown instead of the scheduled time once live). */
+  publishedAt?: Date | string | number;
+  /** Ad or paid-partnership disclosure: `true` for "Paid partnership", or your own text. */
+  ad?: boolean | string;
+  /** The channel it goes to: a name and an icon (e.g. a brand icon from the library). */
+  channel?: { label: string; icon?: IconName };
+  /** Why publishing failed. */
+  error?: string;
+}
+export interface PostCardProps extends BaseProps {
+  post: CreatorPost;
+  /** Most characters the channel allows in a caption (default 2200); more turns the counter red. */
+  maxCaption?: number;
+  /** The post's page: the media becomes a link (with `linkAs` or `UIProvider linkAs`). */
+  href?: string;
+  linkAs?: ElementType;
+  /** Opens the post (a drawer with `PostPreview`, an editor) when the media is clicked. */
+  onOpen?: () => void;
+  /** Shows a checkbox on the media for bulk actions. */
+  selectable?: boolean;
+  selected?: boolean;
+  defaultSelected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
+  /** Buttons under the post (edit, schedule, publish …). */
+  actions?: ReactNode;
+  surface?: Surface;
+}
+export interface PostPreviewAccount {
+  name: string;
+  avatar?: string;
+  /** Under the name in the profile grid ("Travel · Lisbon"). */
+  subtitle?: string;
+  /** Shows the channel's verified mark. */
+  verified?: boolean;
+}
+export interface PostPreviewProps extends BaseProps {
+  post: CreatorPost;
+  /** The account that posts it. */
+  account: PostPreviewAccount;
+  /** The profile's other posts for the grid (newest first); `post` comes first and is marked. */
+  posts?: CreatorPost[];
+  /** "post" (as the channel shows it) or "grid" (the profile's grid, 3 columns). */
+  view?: "post" | "grid";
+  defaultView?: "post" | "grid";
+  onViewChange?: (view: "post" | "grid") => void;
+  /** Hides the Post/Grid switch (e.g. when your drawer has its own tabs). */
+  showViewSwitch?: boolean;
+  /** Characters of the caption shown before "more" (default 90). */
+  captionPreview?: number;
+}
+export interface ContentEntry {
+  id: string;
+  /** When it goes out; the time of day is kept when the entry is moved to another day. */
+  date: Date | string | number;
+  /** Thumbnail of the post. */
+  media?: string;
+  /** Short name for screen readers and the agenda (first words of the caption). */
+  title?: string;
+  status?: PostStatus;
+  format?: PostFormat;
+}
+export interface ContentCalendarProps extends BaseProps {
+  entries: ContentEntry[];
+  /** Any day of the month shown (controlled). */
+  month?: Date;
+  defaultMonth?: Date;
+  onMonthChange?: (month: Date) => void;
+  /** The selected entry (controlled); clicking a thumbnail selects it. */
+  selected?: string | null;
+  defaultSelected?: string | null;
+  onSelect?: (id: string | null) => void;
+  /**
+   * Drag a thumbnail to another day, or press Space on it, move with the arrow keys and drop with
+   * Enter. Gets the new moment (same time of day). Without it entries cannot be moved.
+   */
+  onMove?: (id: string, date: Date) => void;
+  /** Shows "+" on empty days (and a "New post" button in the agenda). */
+  onCreate?: (date: Date) => void;
+  /** The "+n" of a full day. */
+  onDayOpen?: (date: Date) => void;
+  /** Thumbnails per day before "+n" (default 2). */
+  maxPerDay?: number;
+  /** 0 Sunday … 6 Saturday; default from the locale. */
+  weekStartsOn?: number;
+  /** "auto" (default): the month grid, or the agenda narrower than 640px. */
+  view?: "auto" | "month" | "agenda";
+  /** What counts as now (default the current time), for stable tests and screenshots. */
+  now?: Date | string | number;
+  /** Text of an agenda without entries. */
+  emptyText?: string;
+}
+/** A video while it is made: like `AssetCard`'s states, with "ready" for a finished video. */
+export type ReelState = "queued" | "generating" | "ready" | "failed";
+export interface ReelPlayerProps extends BaseProps {
+  title: string;
+  src?: string;
+  poster?: string;
+  /** Default "ready" with `src`, else "queued". */
+  state?: ReelState;
+  error?: string;
+  /** Length in seconds (else read from the video). */
+  duration?: number;
+  /** Starts muted (default); the reader can unmute. */
+  muted?: boolean;
+  defaultMuted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
+  /** Plays on its own, only muted and never with reduced motion. */
+  autoPlay?: boolean;
+  /** Default true. */
+  loop?: boolean;
+  onPlay?: () => void;
+  /** `true` for "Preview", or your own text, on the video. */
+  watermark?: boolean | string;
+  /** A line under the title (model, size, cost). */
+  meta?: ReactNode;
+  actions?: ReactNode;
+}

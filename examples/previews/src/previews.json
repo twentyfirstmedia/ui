@@ -2473,5 +2473,33 @@
     "width": 800,
     "height": 620,
     "components": ["PromptField", "TagInput"]
+  },
+  {
+    "name": "PostCard",
+    "group": "Creator",
+    "width": 1000,
+    "height": 640,
+    "components": ["PostCard", "Button", "IconButton"]
+  },
+  {
+    "name": "PostPreview",
+    "group": "Creator",
+    "width": 1000,
+    "height": 760,
+    "components": ["PostPreview"]
+  },
+  {
+    "name": "ContentCalendar",
+    "group": "Creator",
+    "width": 1100,
+    "height": 900,
+    "components": ["ContentCalendar", "Panel"]
+  },
+  {
+    "name": "ReelPlayer",
+    "group": "Creator",
+    "width": 1000,
+    "height": 560,
+    "components": ["ReelPlayer", "Button"]
   }
 ]
