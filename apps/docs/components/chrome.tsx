@@ -180,7 +180,7 @@ export function Chrome({
         </button>
         <Link className="docs-brand" href="/">
           <Logo size={18} className="docs-logo" />
-          Twentyfirst UI
+          <span className="tf-sr-only">Twentyfirst UI</span>
           <span className="docs-brand-kit">{KIT_LABEL[kit]}</span>
         </Link>
         <div className="docs-header-tools">

@@ -351,4 +351,34 @@ export {
 export { FileBrowser, FilePicker, fileKindOf } from "./files.js";
 export { InvoiceEditor, ImportSuggestions, PeriodLock } from "./finance.js";
 export { PaletteSwatches, AssetCard } from "./brand-studio.js";
+export {
+  CharacterSheet,
+  ReferenceBoard,
+  ReferenceTile,
+  ModelCompare,
+  PromptField,
+  REFERENCE_ROLES,
+} from "./creator-studio.js";
+export {
+  PostCard,
+  PostPreview,
+  ContentCalendar,
+  ReelPlayer,
+  captionLength,
+  weekStartOf,
+} from "./creator-posts.js";
+export {
+  MaskEditor,
+  OverlayEditor,
+  JobTray,
+  maskHistory,
+  maskRegion,
+  outpaintPreset,
+  clampPadding,
+  renderMask,
+  clampOverlay,
+  overlayKey,
+  type MaskHistory,
+  type MaskHistoryAction,
+} from "./creator-edit.js";
 export type * from "./types.js";

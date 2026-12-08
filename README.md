@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://ui.twentyfirst.media">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-white.svg" />
-      <img src=".github/assets/logo-black.svg" alt="Twentyfirst" height="56" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-21ui-white.svg" />
+      <img src=".github/assets/logo-21ui-black.svg" alt="Twentyfirst UI" height="56" />
     </picture>
   </a>
 </p>
@@ -45,7 +45,7 @@
 ## Why Twentyfirst UI
 
 - **One API, two looks.** Every component, prop, class and token exists in both kits. Load both and switch with `data-kit`: markup and state stay, only the CSS changes. A parity test fails the build if the kits drift apart.
-- **319 components, 57 complete screens.** From buttons and data tables to chat, tool calls, agent status, human-in-the-loop approvals with previews of exactly what runs and a live view of multi-agent coordination, a calendar, webmail, a file browser and invoicing, plus commerce, admin, real-estate and life building blocks (health, habits, money, insurance, deadlines, documents) and connectors for assistants that work across your services (smart home, car, media, workouts, calls, trips, golf, investments) and a CRM (records, timelines, pipelines, tasks, lead scores, merging, imports, quotes, e-signatures, sequences, forecasts, calls, booking, time tracking, Gantt charts, buyer matching, viewings and conflict checks).
+- **369 components, 59 complete screens.** From buttons and data tables to chat, tool calls, agent status, human-in-the-loop approvals with previews of exactly what runs and a live view of multi-agent coordination, a calendar, webmail, a file browser and invoicing, creator tools for AI people and social posts (character sheets, references, masks, overlays, a content calendar and post previews), plus commerce, admin, real-estate and life building blocks (health, habits, money, insurance, deadlines, documents) and connectors for assistants that work across your services (smart home, car, media, workouts, calls, trips, golf, investments) and a CRM (records, timelines, pipelines, tasks, lead scores, merging, imports, quotes, e-signatures, sequences, forecasts, calls, booking, time tracking, Gantt charts, buyer matching, viewings and conflict checks).
 - **Finished from the first render.** Empty, loading, error and approval states come with the components.
 - **Mobile first.** Works from 320px up: shells collapse, tables scroll, dialogs become sheets, inputs never zoom.
 - **Accessible.** Keyboard paths, focus rings and ARIA on every component; axe (WCAG 2.1 AA) runs on every example in both kits, light and dark.
@@ -180,7 +180,7 @@ For any other LLM: [`/llms.txt`](https://ui.twentyfirst.media/llms.txt), [`/llms
 | **Charts** | LineChart, AreaChart, BarChart, StackedBarChart, Funnel, Gauge, Heatmap |
 | **Overlays** | Modal, Drawer (sheet on any side), Popover, HoverCard, Menu, Toaster, ConfirmDialog |
 | **AI** | ChatMessage, Composer, ToolCall, Reasoning, AgentCard, ApprovalCard, RunTrace, VoiceMode |
-| **Icons** | 93 built in, plus a library of 803 more: passkeys, AI, social and brand logos (mail, calendar, banks, insurers, smart home, cars, health, golf, media), files, media, commerce, maps and 3D, games |
+| **Icons** | 100 built in, plus a library of 804 more: passkeys, AI, creator tools, social and brand logos (mail, calendar, banks, insurers, smart home, cars, health, golf, media), files, media, commerce, maps and 3D, games |
 | **Commerce** | ProductCard, VariantPicker, OrderSummary, PlanCard, CouponCard |
 | **Admin** | SettingsLayout, TwoFactorSetup, WebhookEndpoint, ExportDialog, ServiceMonitor |
 | **Real estate and media** | ListingCard, MapView, ValuationCard, Gallery, Carousel |

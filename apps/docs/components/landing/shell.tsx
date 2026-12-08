@@ -80,8 +80,7 @@ export function LandingShell({ children }: { children: ReactNode }) {
       </a>
       <header className="lp-header">
         <Link className="lp-brand" href="/" aria-label="Twentyfirst UI home">
-          <Logo size={20} className="lp-logo" />
-          <span>Twentyfirst UI</span>
+          <Logo size={22} className="lp-logo" />
         </Link>
         <nav className="lp-nav" aria-label="Main">
           <Link href={`/${current}/components/`}>Components</Link>

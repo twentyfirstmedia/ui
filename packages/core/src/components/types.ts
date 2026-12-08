@@ -6285,3 +6285,509 @@ export interface AssetCardProps extends BaseProps {
   /** More buttons in the action row. */
   actions?: ReactNode;
 }
+
+/* ── Creator studio (creator-studio.tsx) ── */
+/** Where a generated picture is: waiting, being made, done or failed. */
+export type CreatorJobState = "queued" | "generating" | "ready" | "failed";
+/** One view of a person on a character sheet (front, three-quarter, side, back …). */
+export interface CharacterPanel {
+  id: string;
+  /** What the view shows, e.g. "Front". */
+  label: string;
+  src?: string;
+  alt?: string;
+  /** Default: ready with a `src`, otherwise the sheet's state. */
+  state?: CreatorJobState;
+  error?: string;
+}
+export interface CharacterVersion {
+  id: string;
+  panels: CharacterPanel[];
+  /** Default: worked out from the panels. */
+  state?: CreatorJobState;
+  error?: string;
+  /** Name of the version in the comparison (default "Version 3"). */
+  label?: string;
+  /** A line under the panels: date, model, cost. */
+  meta?: ReactNode;
+}
+/** keep: the same person, new pictures · evolve: the same face, the rest may change · fresh: a new person from the prompt. */
+export type RegenerateMode = "keep" | "evolve" | "fresh";
+export interface CharacterSheetProps extends BaseProps {
+  /** The person's name, the sheet's title. */
+  name: string;
+  versions: CharacterVersion[];
+  /** The version shown (controlled; default the newest). */
+  version?: number;
+  defaultVersion?: number;
+  onVersionChange?: (index: number) => void;
+  /** Index of the version in use; "Make current" shows on the others. */
+  current?: number;
+  onMakeCurrent?: (index: number) => void;
+  /** Shows "Regenerate" with the modes; called with the chosen one. */
+  onRegenerate?: (mode: RegenerateMode) => void;
+  /** Modes offered (default keep, evolve, fresh). */
+  regenerateModes?: RegenerateMode[];
+  defaultMode?: RegenerateMode;
+  /** Switching versions is busy (disables the stepper). */
+  versionBusy?: boolean;
+  /** Two versions side by side (controlled); `null` shows one. */
+  compare?: [number, number] | null;
+  defaultCompare?: [number, number] | null;
+  onCompareChange?: (pair: [number, number] | null) => void;
+  /** Makes each ready view a button, e.g. to open it large. */
+  onPanelOpen?: (panel: CharacterPanel, versionIndex: number) => void;
+  /** Width / height of a view (default 3 / 4). */
+  ratio?: number;
+  /** More buttons after the built-in ones. */
+  actions?: ReactNode;
+  surface?: Surface;
+}
+/** What a reference image is for; apps add their own roles. */
+export type ReferenceRole =
+  "face" | "body" | "hair" | "outfit" | "pose" | "location" | "lighting" | "style" | (string & {});
+/** How closely the result follows the reference. */
+export type ReferenceStrength = "loose" | "normal" | "exact";
+export interface ReferenceItem {
+  id: string;
+  src?: string;
+  alt?: string;
+  role: ReferenceRole;
+  /** Default "normal". */
+  strength?: ReferenceStrength;
+  /** Default true; off keeps the image but leaves it out of the next generation. */
+  enabled?: boolean;
+  /** A name instead of the role's. */
+  label?: string;
+  /** While the app uploads it. */
+  state?: "uploading" | "ready" | "failed";
+  /** Upload progress 0–100. */
+  progress?: number;
+  error?: string;
+}
+export interface ReferenceTileProps extends BaseProps {
+  item: ReferenceItem;
+  /** Roles in the role menu (default face, body, hair, outfit, pose, location, lighting, style). */
+  roles?: ReferenceRole[];
+  /** Names of your own roles (the built-in ones come from the strings). */
+  roleLabels?: Record<string, string>;
+  onChange?: (item: ReferenceItem) => void;
+  onRemove?: () => void;
+  readOnly?: boolean;
+}
+export interface ReferenceBoardProps extends BaseProps {
+  /** The references in order (controlled). */
+  items?: ReferenceItem[];
+  defaultItems?: ReferenceItem[];
+  /** Order, role, strength or on/off changed, or one was removed. */
+  onChange?: (items: ReferenceItem[]) => void;
+  roles?: ReferenceRole[];
+  roleLabels?: Record<string, string>;
+  /** One section per role, each with its own upload tile. */
+  groupByRole?: boolean;
+  /** Shows the upload tile; the app uploads and adds the items (with `state: "uploading"`). */
+  onUpload?: (files: File[], role?: ReferenceRole) => void;
+  /** Default "image/*". */
+  accept?: string;
+  /** Called instead of removing the item from the list yourself. */
+  onRemove?: (id: string) => void;
+  /** Drag and keyboard sorting (default true). */
+  sortable?: boolean;
+  readOnly?: boolean;
+  /** Accessible name (default "References"). */
+  label?: string;
+  surface?: Surface;
+}
+export interface ModelResult {
+  id: string;
+  /** The model's name. */
+  model: string;
+  src?: string;
+  alt?: string;
+  /** The picture before (e.g. the input of an edit): a before/after slider in the cell. */
+  before?: string;
+  beforeAlt?: string;
+  durationMs?: number;
+  cost?: number;
+  currency?: string;
+  /** "1024 × 1024". */
+  size?: string;
+  /** Default ready with a `src`. */
+  state?: CreatorJobState;
+  error?: string;
+  meta?: ReactNode;
+}
+export interface ModelCompareProps extends BaseProps {
+  /** The prompt all results share, shown above them. */
+  prompt?: ReactNode;
+  /** 2 to 8 results. */
+  results: ModelResult[];
+  /** The chosen result (controlled); `null` for none. */
+  winner?: string | null;
+  defaultWinner?: string | null;
+  onWinnerChange?: (id: string | null) => void;
+  /** Default currency of the costs. */
+  currency?: string;
+  /** Most columns on wide screens (default as many as fit). */
+  columns?: number;
+  /** Width / height of the pictures (default 1). */
+  ratio?: number;
+  readOnly?: boolean;
+  /** Accessible name without a prompt (default "Results"). */
+  label?: string;
+  surface?: Surface;
+}
+export interface PromptVariable {
+  /** Inserted as `{name}`. */
+  name: string;
+  label?: string;
+  hint?: string;
+}
+export interface PromptLibraryEntry {
+  id: string;
+  title: string;
+  text: string;
+}
+export interface PromptFieldProps extends BaseProps {
+  /** Default "Prompt". */
+  label?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (v: string) => void;
+  placeholder?: string;
+  rows?: number;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+  hint?: ReactNode;
+  error?: ReactNode;
+  /** A counter turns red past it (typing is not blocked). */
+  max?: number;
+  /** "Avoid": things the result must not show, as chips (shown when any avoid prop is set). */
+  avoid?: string[];
+  defaultAvoid?: string[];
+  onAvoidChange?: (v: string[]) => void;
+  /** Chips that insert `{name}` at the cursor; used ones are ticked. */
+  variables?: PromptVariable[];
+  /** Saved prompts: "Insert from library" lists them and inserts one at the cursor. */
+  library?: PromptLibraryEntry[];
+  onInsert?: (entry: PromptLibraryEntry) => void;
+  /** "Insert from library" opens your own picker; call `insert(text)` with the choice. */
+  onLibrary?: (insert: (text: string) => void) => void;
+  /** The hint "Used word for word" (default true). */
+  verbatim?: boolean;
+}
+
+/* ── Creator: posts (creator-posts.tsx) ── */
+/** The formats of a social post: feed 4:5, square 1:1, story and reel 9:16. */
+export type PostFormat = "feed" | "square" | "story" | "reel";
+/** Where a post stands: draft, waiting for review, scheduled, being published, live, failed. */
+export type PostStatus = "draft" | "review" | "scheduled" | "publishing" | "live" | "failed";
+export interface CreatorPost {
+  id: string;
+  /** Default "feed" (4:5). */
+  format?: PostFormat;
+  /** Default "draft". */
+  status?: PostStatus;
+  /** The image, or the poster of a reel or story video. */
+  media?: string;
+  alt?: string;
+  caption?: string;
+  scheduledAt?: Date | string | number;
+  /** When it went live (shown instead of the scheduled time once live). */
+  publishedAt?: Date | string | number;
+  /** Ad or paid-partnership disclosure: `true` for "Paid partnership", or your own text. */
+  ad?: boolean | string;
+  /** The channel it goes to: a name and an icon (e.g. a brand icon from the library). */
+  channel?: { label: string; icon?: IconName };
+  /** Why publishing failed. */
+  error?: string;
+}
+export interface PostCardProps extends BaseProps {
+  post: CreatorPost;
+  /** Most characters the channel allows in a caption (default 2200); more turns the counter red. */
+  maxCaption?: number;
+  /** The post's page: the media becomes a link (with `linkAs` or `UIProvider linkAs`). */
+  href?: string;
+  linkAs?: ElementType;
+  /** Opens the post (a drawer with `PostPreview`, an editor) when the media is clicked. */
+  onOpen?: () => void;
+  /** Shows a checkbox on the media for bulk actions. */
+  selectable?: boolean;
+  selected?: boolean;
+  defaultSelected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
+  /** Buttons under the post (edit, schedule, publish …). */
+  actions?: ReactNode;
+  surface?: Surface;
+}
+export interface PostPreviewAccount {
+  name: string;
+  avatar?: string;
+  /** Under the name in the profile grid ("Travel · Lisbon"). */
+  subtitle?: string;
+  /** Shows the channel's verified mark. */
+  verified?: boolean;
+}
+export interface PostPreviewProps extends BaseProps {
+  post: CreatorPost;
+  /** The account that posts it. */
+  account: PostPreviewAccount;
+  /** The profile's other posts for the grid (newest first); `post` comes first and is marked. */
+  posts?: CreatorPost[];
+  /** "post" (as the channel shows it) or "grid" (the profile's grid, 3 columns). */
+  view?: "post" | "grid";
+  defaultView?: "post" | "grid";
+  onViewChange?: (view: "post" | "grid") => void;
+  /** Hides the Post/Grid switch (e.g. when your drawer has its own tabs). */
+  showViewSwitch?: boolean;
+  /** Characters of the caption shown before "more" (default 90). */
+  captionPreview?: number;
+}
+export interface ContentEntry {
+  id: string;
+  /** When it goes out; the time of day is kept when the entry is moved to another day. */
+  date: Date | string | number;
+  /** Thumbnail of the post. */
+  media?: string;
+  /** Short name for screen readers and the agenda (first words of the caption). */
+  title?: string;
+  status?: PostStatus;
+  format?: PostFormat;
+}
+export interface ContentCalendarProps extends BaseProps {
+  entries: ContentEntry[];
+  /** Any day of the month shown (controlled). */
+  month?: Date;
+  defaultMonth?: Date;
+  onMonthChange?: (month: Date) => void;
+  /** The selected entry (controlled); clicking a thumbnail selects it. */
+  selected?: string | null;
+  defaultSelected?: string | null;
+  onSelect?: (id: string | null) => void;
+  /**
+   * Drag a thumbnail to another day, or press Space on it, move with the arrow keys and drop with
+   * Enter. Gets the new moment (same time of day). Without it entries cannot be moved.
+   */
+  onMove?: (id: string, date: Date) => void;
+  /** Shows "+" on empty days (and a "New post" button in the agenda). */
+  onCreate?: (date: Date) => void;
+  /** The "+n" of a full day. */
+  onDayOpen?: (date: Date) => void;
+  /** Thumbnails per day before "+n" (default 2). */
+  maxPerDay?: number;
+  /** 0 Sunday … 6 Saturday; default from the locale. */
+  weekStartsOn?: number;
+  /** "auto" (default): the month grid, or the agenda narrower than 640px. */
+  view?: "auto" | "month" | "agenda";
+  /** What counts as now (default the current time), for stable tests and screenshots. */
+  now?: Date | string | number;
+  /** Text of an agenda without entries. */
+  emptyText?: string;
+}
+/** A video while it is made: like `AssetCard`'s states, with "ready" for a finished video. */
+export type ReelState = "queued" | "generating" | "ready" | "failed";
+export interface ReelPlayerProps extends BaseProps {
+  title: string;
+  src?: string;
+  poster?: string;
+  /** Default "ready" with `src`, else "queued". */
+  state?: ReelState;
+  error?: string;
+  /** Length in seconds (else read from the video). */
+  duration?: number;
+  /** Starts muted (default); the reader can unmute. */
+  muted?: boolean;
+  defaultMuted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
+  /** Plays on its own, only muted and never with reduced motion. */
+  autoPlay?: boolean;
+  /** Default true. */
+  loop?: boolean;
+  onPlay?: () => void;
+  /** `true` for "Preview", or your own text, on the video. */
+  watermark?: boolean | string;
+  /** A line under the title (model, size, cost). */
+  meta?: ReactNode;
+  actions?: ReactNode;
+}
+
+/* ── Creator: editing tools (creator-edit.tsx) ── */
+export type MaskMode = "inpaint" | "outpaint";
+export type MaskTool = "brush" | "eraser" | "rect";
+/** One mask stroke in image pixels: a brush or eraser line, or a rectangle (two corners). */
+export interface MaskStroke {
+  tool: MaskTool;
+  /** Brush width in image pixels (0 for a rectangle). */
+  size: number;
+  points: { x: number; y: number }[];
+}
+/** How far each side of the image is extended for outpainting, in image pixels. */
+export interface OutpaintPadding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+export type OutpaintPreset = "zoom-1.5" | "zoom-2" | "square" | "portrait" | "story" | "landscape";
+/** What `MaskEditor` hands to `onSubmit`. */
+export interface MaskEditorResult {
+  mode: MaskMode;
+  prompt: string;
+  /** Inpaint: the mask as a PNG data URL at the image's size, white where it should change. */
+  mask?: string;
+  /** Inpaint: the strokes behind the mask (image pixels). */
+  strokes?: MaskStroke[];
+  /** Outpaint: how far each side grows. */
+  padding?: OutpaintPadding;
+  /** The size of the result in pixels (the image plus padding). */
+  size?: { width: number; height: number };
+}
+/** Methods on `MaskEditor`'s `ref`. */
+export interface MaskEditorHandle {
+  /** The current mask as a PNG data URL (white = change), or null before the image loaded. */
+  toDataURL: () => string | null;
+  toBlob: () => Promise<Blob | null>;
+  undo: () => void;
+  redo: () => void;
+  clear: () => void;
+}
+export interface MaskEditorProps extends BaseProps {
+  /** The image to edit (a URL or data URL of your own; the kit loads nothing else). */
+  src: string;
+  alt: string;
+  /** The image's size in pixels, when known before it loads (the mask uses this size). */
+  width?: number;
+  height?: number;
+  mode?: MaskMode;
+  defaultMode?: MaskMode;
+  onModeChange?: (mode: MaskMode) => void;
+  /** The modes offered (default both; one hides the switch). */
+  modes?: MaskMode[];
+  prompt?: string;
+  defaultPrompt?: string;
+  onPromptChange?: (prompt: string) => void;
+  promptLabel?: string;
+  promptPlaceholder?: string;
+  tool?: MaskTool;
+  defaultTool?: MaskTool;
+  onToolChange?: (tool: MaskTool) => void;
+  /** Brush size in screen pixels (default 40). */
+  brushSize?: number;
+  defaultBrushSize?: number;
+  onBrushSizeChange?: (size: number) => void;
+  minBrushSize?: number;
+  maxBrushSize?: number;
+  /** The mask (controlled), e.g. to keep it while the editor closes. */
+  strokes?: MaskStroke[];
+  defaultStrokes?: MaskStroke[];
+  onStrokesChange?: (strokes: MaskStroke[]) => void;
+  padding?: OutpaintPadding;
+  defaultPadding?: OutpaintPadding;
+  onPaddingChange?: (padding: OutpaintPadding) => void;
+  /** Largest extension per side, as a share of that side (default 1 = 100 %). */
+  maxPadding?: number;
+  /** Frame presets offered in outpaint mode. */
+  presets?: OutpaintPreset[];
+  /** "Apply": gets the mask or padding; return a Promise to show a busy state until it settles. */
+  onSubmit?: (result: MaskEditorResult) => void | Promise<unknown>;
+  submitLabel?: string;
+  onCancel?: () => void;
+  cancelLabel?: string;
+  /** More buttons before Cancel and Apply. */
+  actions?: ReactNode;
+  busy?: boolean;
+  ref?: Ref<MaskEditorHandle>;
+}
+/** Where an overlay sits on the image: centre (0–1 of the image), width as a share of the image's width, degrees, opacity 0–1. */
+export interface OverlayTransform {
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  opacity: number;
+}
+export interface OverlayEditorProps extends BaseProps {
+  /** The image the overlay goes on. */
+  src: string;
+  alt: string;
+  /** The overlay: a logo, a product face, a watch dial (transparent PNG or SVG). */
+  overlay: string;
+  /** Accessible name of the overlay (default "Overlay"). */
+  overlayAlt?: string;
+  value?: OverlayTransform;
+  defaultValue?: Partial<OverlayTransform>;
+  onChange?: (value: OverlayTransform) => void;
+  /** How sure the placement is, 0–1 (e.g. from a detector), shown as a percentage. */
+  confidence?: number;
+  /** Below this confidence the overlay needs review (default 0.7). */
+  reviewThreshold?: number;
+  /** Marks it for review whatever the confidence. */
+  needsReview?: boolean;
+  /** Why it needs review, shown next to the badge. */
+  reviewReason?: ReactNode;
+  /** "Apply": return a Promise to show a busy state until it settles. */
+  onApply?: (value: OverlayTransform) => void | Promise<unknown>;
+  applyLabel?: string;
+  /** Called after "Reset" put the overlay back to its start. */
+  onReset?: () => void;
+  actions?: ReactNode;
+  busy?: boolean;
+}
+export type CreatorJobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+export interface CreatorJob {
+  id: string;
+  /** What runs ("Character sheet · Mara"). */
+  title: string;
+  status: CreatorJobStatus;
+  /** 0–1; leave out while the share is unknown (an indeterminate bar). */
+  progress?: number;
+  /** The current step ("Rendering side view"). */
+  step?: string;
+  /** A second line, e.g. the model. */
+  subtitle?: string;
+  /** Estimated cost in `currency`. */
+  cost?: number;
+  currency?: string;
+  /** Why it failed. */
+  error?: string;
+  /** The result (or the job's page): makes the title a link. */
+  href?: string;
+  /** A small preview instead of the status icon. */
+  thumbnail?: string;
+  /** Set false where a job cannot be cancelled or retried. */
+  canCancel?: boolean;
+  canRetry?: boolean;
+}
+export interface JobTrayProps extends BaseProps {
+  jobs: CreatorJob[];
+  /** "panel" (default): a collapsible list; "pill": a button with the count for the top bar that opens the list. */
+  variant?: "panel" | "pill";
+  /** Heading (default "Jobs"). */
+  title?: string;
+  /** Panel: collapsed to its header (controlled). */
+  collapsed?: boolean;
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Panel: fixed at the bottom right of the window, over the page. */
+  floating?: boolean;
+  /** Pill: the list is open (controlled). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Pill: which edge the list lines up with (default end). */
+  align?: "start" | "end";
+  /** Pill: render nothing while there are no jobs. */
+  hideWhenEmpty?: boolean;
+  onCancel?: (id: string) => void;
+  onRetry?: (id: string) => void;
+  /** Removes one finished job from the list. */
+  onDismiss?: (id: string) => void;
+  /** Shows "Clear finished" while some are done, failed or cancelled. */
+  onClearFinished?: () => void;
+  /** Default currency of the costs (default EUR). */
+  currency?: string;
+  emptyText?: string;
+  /** Height of the list before it scrolls (CSS length). */
+  maxHeight?: number | string;
+  linkAs?: ElementType;
+}

@@ -3567,6 +3567,582 @@ export const BRAND_STUDIO_STRINGS: Pick<
   copied: "Copied",
 };
 
+/** Strings of the components in `creator-studio.tsx`. */
+export interface UIStrings {
+  creatorState: Record<string, string>;
+  views: string;
+  versionN: (formatted: string) => string;
+  regenerateMode: string;
+  modeKeep: string;
+  modeEvolve: string;
+  modeFresh: string;
+  modeKeepHint: string;
+  modeEvolveHint: string;
+  modeFreshHint: string;
+  compareVersions: string;
+  closeCompare: string;
+  compareLeft: string;
+  compareRight: string;
+  referenceRoles: Record<string, string>;
+  referenceStrengths: Record<string, string>;
+  references: string;
+  referenceRole: string;
+  referenceStrength: string;
+  referenceUse: string;
+  useReference: (name: string) => string;
+  referenceOff: string;
+  referenceUploading: string;
+  referenceProgress: (percent: number) => string;
+  removeReference: (name: string) => string;
+  moveReference: (name: string) => string;
+  referenceHowToMove: string;
+  referenceGrabbed: (name: string, position: string, total: string) => string;
+  referenceMoved: (name: string, position: string, total: string) => string;
+  referenceDropped: (name: string, position: string, total: string) => string;
+  referenceCancelled: (name: string) => string;
+  addReference: string;
+  addReferenceFor: (role: string) => string;
+  dropReferences: string;
+  noReferences: string;
+  modelResults: string;
+  pickWinner: string;
+  winner: string;
+  durationLabel: string;
+  costLabel: string;
+  sizeLabel: string;
+  durationSeconds: (formatted: string) => string;
+  beforeOf: (model: string) => string;
+  beforeAfterOf: (model: string) => string;
+  usedVerbatim: string;
+  insertFromLibrary: string;
+  variables: string;
+  insertVariable: (name: string) => string;
+  variableUsed: string;
+  avoid: string;
+  avoidHint: string;
+  avoidPlaceholder: string;
+  chars: (formatted: string) => string;
+  charsOfMax: (formatted: string, max: string) => string;
+  promptTooLong: (over: string) => string;
+}
+export const CREATOR_STUDIO_STRINGS: Pick<
+  UIStrings,
+  | "creatorState"
+  | "views"
+  | "versionN"
+  | "currentVersion"
+  | "makeCurrent"
+  | "regenerate"
+  | "generate"
+  | "prompt"
+  | "regenerateMode"
+  | "modeKeep"
+  | "modeEvolve"
+  | "modeFresh"
+  | "modeKeepHint"
+  | "modeEvolveHint"
+  | "modeFreshHint"
+  | "compareVersions"
+  | "closeCompare"
+  | "compareLeft"
+  | "compareRight"
+  | "referenceRoles"
+  | "referenceStrengths"
+  | "references"
+  | "referenceRole"
+  | "referenceStrength"
+  | "referenceUse"
+  | "useReference"
+  | "referenceOff"
+  | "referenceUploading"
+  | "referenceProgress"
+  | "removeReference"
+  | "moveReference"
+  | "referenceHowToMove"
+  | "referenceGrabbed"
+  | "referenceMoved"
+  | "referenceDropped"
+  | "referenceCancelled"
+  | "addReference"
+  | "addReferenceFor"
+  | "dropReferences"
+  | "noReferences"
+  | "modelResults"
+  | "pickWinner"
+  | "winner"
+  | "durationLabel"
+  | "costLabel"
+  | "sizeLabel"
+  | "durationSeconds"
+  | "beforeOf"
+  | "beforeAfterOf"
+  | "usedVerbatim"
+  | "insertFromLibrary"
+  | "variables"
+  | "insertVariable"
+  | "variableUsed"
+  | "avoid"
+  | "avoidHint"
+  | "avoidPlaceholder"
+  | "chars"
+  | "charsOfMax"
+  | "promptTooLong"
+> = {
+  creatorState: {
+    queued: "Queued",
+    generating: "Generating",
+    ready: "Ready",
+    failed: "Failed",
+  },
+  views: "Views",
+  versionN: (n) => `Version ${n}`,
+  currentVersion: "Current",
+  makeCurrent: "Make current",
+  regenerate: "Regenerate",
+  generate: "Generate",
+  prompt: "Prompt",
+  regenerateMode: "How much may change",
+  modeKeep: "Keep",
+  modeEvolve: "Evolve",
+  modeFresh: "Fresh",
+  modeKeepHint: "The same person in new pictures.",
+  modeEvolveHint: "The same face; body, age and style may change.",
+  modeFreshHint: "A new person from the prompt.",
+  compareVersions: "Compare",
+  closeCompare: "Close comparison",
+  compareLeft: "Left version",
+  compareRight: "Right version",
+  referenceRoles: {
+    face: "Face",
+    body: "Body",
+    hair: "Hair",
+    outfit: "Outfit",
+    pose: "Pose",
+    location: "Location",
+    lighting: "Lighting",
+    style: "Style",
+  },
+  referenceStrengths: { loose: "Loose", normal: "Normal", exact: "Exact" },
+  references: "References",
+  referenceRole: "Role",
+  referenceStrength: "Strength",
+  referenceUse: "Use",
+  useReference: (name) => `Use ${name}`,
+  referenceOff: "Off",
+  referenceUploading: "Uploading",
+  referenceProgress: (percent) => `Uploading ${percent}%`,
+  removeReference: (name) => `Remove ${name}`,
+  moveReference: (name) => `Move ${name}`,
+  referenceHowToMove:
+    "Press Space to pick it up, the arrow keys to move it, Space to drop it and Escape to cancel. Or drag it.",
+  referenceGrabbed: (name, position, total) =>
+    `${name} picked up, position ${position} of ${total}.`,
+  referenceMoved: (name, position, total) => `${name}, position ${position} of ${total}.`,
+  referenceDropped: (name, position, total) =>
+    `${name} dropped at position ${position} of ${total}.`,
+  referenceCancelled: (name) => `${name} back in its place.`,
+  addReference: "Add references",
+  addReferenceFor: (role) => `Add ${role.toLowerCase()} references`,
+  dropReferences: "Drop images or click",
+  noReferences: "No references yet.",
+  modelResults: "Results",
+  pickWinner: "Pick winner",
+  winner: "Winner",
+  durationLabel: "Time",
+  costLabel: "Cost",
+  sizeLabel: "Size",
+  durationSeconds: (n) => `${n} s`,
+  beforeOf: (model) => `Before ${model}`,
+  beforeAfterOf: (model) => `Before and after ${model}`,
+  usedVerbatim: "Used word for word",
+  insertFromLibrary: "Insert from library",
+  variables: "Variables",
+  insertVariable: (name) => `Insert ${name}`,
+  variableUsed: "used",
+  avoid: "Avoid",
+  avoidHint: "What the result must not show.",
+  avoidPlaceholder: "Add and press Enter",
+  chars: (n) => `${n} characters`,
+  charsOfMax: (n, max) => `${n} of ${max} characters`,
+  promptTooLong: (over) => `${over} characters too long`,
+};
+
+/** Strings of the components in `creator-posts.tsx`. */
+export interface UIStrings {
+  postDraft: string;
+  postReview: string;
+  postScheduled: string;
+  postPublishing: string;
+  postLive: string;
+  postFailed: string;
+  postFeed: string;
+  postSquare: string;
+  postStory: string;
+  postReel: string;
+  postAd: string;
+  postSelect: string;
+  postNoCaption: string;
+  postScheduledFor: (when: string) => string;
+  postPublishedAt: (when: string) => string;
+  postCaptionCount: (n: string, max: string) => string;
+  postVerified: string;
+  postMore: string;
+  postLess: string;
+  postPreviewView: string;
+  postPreviewPost: string;
+  postPreviewGrid: string;
+  postProfileGrid: (name: string) => string;
+  postPreviewOf: (format: string) => string;
+  postThisPost: string;
+  postSendMessage: string;
+  ccalPrevMonth: string;
+  ccalNextMonth: string;
+  ccalToday: string;
+  ccalNewPost: string;
+  ccalNothingPlanned: string;
+  ccalPostsCount: (n: number) => string;
+  ccalMore: (n: number) => string;
+  ccalAddOn: (day: string) => string;
+  ccalMoveHint: string;
+  ccalPickedUp: string;
+  ccalMoved: (day: string) => string;
+  ccalMoveCancelled: string;
+  reelQueued: string;
+  reelGenerating: string;
+  reelReady: string;
+  reelFailed: string;
+  reelPlay: string;
+  reelPause: string;
+  reelMute: string;
+  reelUnmute: string;
+  reelSeek: string;
+  reelTime: (time: string, total: string) => string;
+  reelDuration: (d: string) => string;
+  reelWatermark: string;
+}
+export const CREATOR_POSTS_STRINGS: Pick<
+  UIStrings,
+  | "postDraft"
+  | "postReview"
+  | "postScheduled"
+  | "postPublishing"
+  | "postLive"
+  | "postFailed"
+  | "postFeed"
+  | "postSquare"
+  | "postStory"
+  | "postReel"
+  | "postAd"
+  | "postSelect"
+  | "postNoCaption"
+  | "postScheduledFor"
+  | "postPublishedAt"
+  | "postCaptionCount"
+  | "postVerified"
+  | "postMore"
+  | "postLess"
+  | "postPreviewView"
+  | "postPreviewPost"
+  | "postPreviewGrid"
+  | "postProfileGrid"
+  | "postPreviewOf"
+  | "postThisPost"
+  | "postSendMessage"
+  | "ccalPrevMonth"
+  | "ccalNextMonth"
+  | "ccalToday"
+  | "ccalNewPost"
+  | "ccalNothingPlanned"
+  | "ccalPostsCount"
+  | "ccalMore"
+  | "ccalAddOn"
+  | "ccalMoveHint"
+  | "ccalPickedUp"
+  | "ccalMoved"
+  | "ccalMoveCancelled"
+  | "reelQueued"
+  | "reelGenerating"
+  | "reelReady"
+  | "reelFailed"
+  | "reelPlay"
+  | "reelPause"
+  | "reelMute"
+  | "reelUnmute"
+  | "reelSeek"
+  | "reelTime"
+  | "reelDuration"
+  | "reelWatermark"
+> = {
+  postDraft: "Draft",
+  postReview: "In review",
+  postScheduled: "Scheduled",
+  postPublishing: "Publishing",
+  postLive: "Live",
+  postFailed: "Failed",
+  postFeed: "Feed",
+  postSquare: "Square",
+  postStory: "Story",
+  postReel: "Reel",
+  postAd: "Paid partnership",
+  postSelect: "Select post",
+  postNoCaption: "No caption yet",
+  postScheduledFor: (when) => `Scheduled for ${when}`,
+  postPublishedAt: (when) => `Published ${when}`,
+  postCaptionCount: (n, max) => `${n} of ${max} characters`,
+  postVerified: "Verified",
+  postMore: "more",
+  postLess: "less",
+  postPreviewView: "Preview",
+  postPreviewPost: "Post",
+  postPreviewGrid: "Grid",
+  postProfileGrid: (name) => `Profile grid of ${name}`,
+  postPreviewOf: (format) => `${format} preview`,
+  postThisPost: "This post",
+  postSendMessage: "Send message",
+  ccalPrevMonth: "Previous month",
+  ccalNextMonth: "Next month",
+  ccalToday: "Today",
+  ccalNewPost: "New post",
+  ccalNothingPlanned: "Nothing planned this month",
+  ccalPostsCount: (n) => (n === 1 ? "1 post" : `${n} posts`),
+  ccalMore: (n) => (n === 1 ? "1 more post" : `${n} more posts`),
+  ccalAddOn: (day) => `New post on ${day}`,
+  ccalMoveHint:
+    "Press Space to pick the post up, the arrow keys to choose a day, Enter to drop it there, Escape to cancel.",
+  ccalPickedUp: "Picked up. Choose a day with the arrow keys, then press Enter.",
+  ccalMoved: (day) => `Moved to ${day}`,
+  ccalMoveCancelled: "Not moved",
+  reelQueued: "Queued",
+  reelGenerating: "Generating",
+  reelReady: "Ready",
+  reelFailed: "Failed",
+  reelPlay: "Play",
+  reelPause: "Pause",
+  reelMute: "Mute",
+  reelUnmute: "Unmute",
+  reelSeek: "Seek",
+  reelTime: (time, total) => `${time} of ${total}`,
+  reelDuration: (d) => `${d} long`,
+  reelWatermark: "Preview",
+};
+
+/** Strings of the components in `creator-edit.tsx`. */
+export interface UIStrings {
+  maskMode: string;
+  maskInpaint: string;
+  maskOutpaint: string;
+  maskTools: string;
+  maskBrush: string;
+  maskEraser: string;
+  maskRect: string;
+  maskBrushSize: string;
+  maskPx: (formatted: string) => string;
+  maskUndo: string;
+  maskRedo: string;
+  maskClear: string;
+  maskQuickAreas: string;
+  maskRegions: Record<string, string>;
+  maskFramePresets: string;
+  maskPresets: Record<string, string>;
+  maskResetFrame: string;
+  maskSides: Record<string, string>;
+  maskExtendSide: (side: string, px: string, share: string) => string;
+  maskCanvas: (status: string) => string;
+  maskEmpty: string;
+  maskCoverage: (share: string) => string;
+  maskStrokes: (n: number) => string;
+  maskNoPadding: string;
+  maskNewSize: (width: string, height: string) => string;
+  maskPrompt: string;
+  maskPromptOutpaint: string;
+  maskPromptPlaceholder: string;
+  maskPromptOutpaintPlaceholder: string;
+  maskKeys: string;
+  maskOutpaintKeys: string;
+  maskApply: string;
+  maskCancel: string;
+  maskWorking: string;
+  overlayRole: string;
+  overlayPosition: (x: string, y: string, width: string, degrees: string) => string;
+  overlayKeys: string;
+  overlaySize: string;
+  overlayRotation: string;
+  overlayOpacity: string;
+  overlayDegrees: (formatted: string) => string;
+  overlayConfidence: (share: string) => string;
+  overlayNeedsReview: string;
+  overlayReset: string;
+  overlayApply: string;
+  jobsTitle: string;
+  jobsPill: string;
+  jobsRunning: (n: number, formatted: string) => string;
+  jobsQueued: (n: number, formatted: string) => string;
+  jobsFailed: (n: number, formatted: string) => string;
+  jobsAllDone: string;
+  jobsNone: string;
+  jobsEmpty: string;
+  jobsClearFinished: string;
+  jobStatus: Record<string, string>;
+  jobProgress: (title: string) => string;
+  jobCost: (money: string) => string;
+  jobCostHint: string;
+  jobCancel: (title: string) => string;
+  jobRetry: (title: string) => string;
+  jobDismiss: (title: string) => string;
+  jobDoneSay: (title: string) => string;
+  jobFailedSay: (title: string) => string;
+}
+export const CREATOR_EDIT_STRINGS: Pick<
+  UIStrings,
+  | "maskMode"
+  | "maskInpaint"
+  | "maskOutpaint"
+  | "maskTools"
+  | "maskBrush"
+  | "maskEraser"
+  | "maskRect"
+  | "maskBrushSize"
+  | "maskPx"
+  | "maskUndo"
+  | "maskRedo"
+  | "maskClear"
+  | "maskQuickAreas"
+  | "maskRegions"
+  | "maskFramePresets"
+  | "maskPresets"
+  | "maskResetFrame"
+  | "maskSides"
+  | "maskExtendSide"
+  | "maskCanvas"
+  | "maskEmpty"
+  | "maskCoverage"
+  | "maskStrokes"
+  | "maskNoPadding"
+  | "maskNewSize"
+  | "maskPrompt"
+  | "maskPromptOutpaint"
+  | "maskPromptPlaceholder"
+  | "maskPromptOutpaintPlaceholder"
+  | "maskKeys"
+  | "maskOutpaintKeys"
+  | "maskApply"
+  | "maskCancel"
+  | "maskWorking"
+  | "overlayRole"
+  | "overlayPosition"
+  | "overlayKeys"
+  | "overlaySize"
+  | "overlayRotation"
+  | "overlayOpacity"
+  | "overlayDegrees"
+  | "overlayConfidence"
+  | "overlayNeedsReview"
+  | "overlayReset"
+  | "overlayApply"
+  | "jobsTitle"
+  | "jobsPill"
+  | "jobsRunning"
+  | "jobsQueued"
+  | "jobsFailed"
+  | "jobsAllDone"
+  | "jobsNone"
+  | "jobsEmpty"
+  | "jobsClearFinished"
+  | "jobStatus"
+  | "jobProgress"
+  | "jobCost"
+  | "jobCostHint"
+  | "jobCancel"
+  | "jobRetry"
+  | "jobDismiss"
+  | "jobDoneSay"
+  | "jobFailedSay"
+> = {
+  maskMode: "Edit mode",
+  maskInpaint: "Repaint",
+  maskOutpaint: "Extend frame",
+  maskTools: "Mask tools",
+  maskBrush: "Brush",
+  maskEraser: "Eraser",
+  maskRect: "Rectangle",
+  maskBrushSize: "Brush size",
+  maskPx: (f) => `${f} px`,
+  maskUndo: "Undo",
+  maskRedo: "Redo",
+  maskClear: "Clear mask",
+  maskQuickAreas: "Quick areas",
+  maskRegions: {
+    all: "Whole image",
+    top: "Top half",
+    bottom: "Bottom half",
+    left: "Left half",
+    right: "Right half",
+    center: "Centre",
+  },
+  maskFramePresets: "Frame presets",
+  maskPresets: {
+    "zoom-1.5": "Zoom out 1.5×",
+    "zoom-2": "Zoom out 2×",
+    square: "Square 1:1",
+    portrait: "Feed 4:5",
+    story: "Story 9:16",
+    landscape: "Wide 16:9",
+  },
+  maskResetFrame: "Reset frame",
+  maskSides: { top: "top", right: "right", bottom: "bottom", left: "left" },
+  maskExtendSide: (side, px, share) => `Extend ${side}: ${px} px (${share})`,
+  maskCanvas: (status) => `Mask over the image. ${status}`,
+  maskEmpty: "No mask yet: paint over the part to change, or pick a quick area.",
+  maskCoverage: (share) => `The mask covers about ${share} of the image.`,
+  maskStrokes: (n) => (n === 1 ? "1 stroke in the mask." : `${n} strokes in the mask.`),
+  maskNoPadding: "Drag a side of the frame or pick a preset to extend the image.",
+  maskNewSize: (w, h) => `New size: ${w} × ${h} px.`,
+  maskPrompt: "What should change?",
+  maskPromptOutpaint: "What should fill the new space?",
+  maskPromptPlaceholder: "e.g. a red scarf instead of the blue one",
+  maskPromptOutpaintPlaceholder: "e.g. more of the beach and the evening sky",
+  maskKeys: "B brush · E eraser · R rectangle · [ ] size · ⌘Z undo · ⇧⌘Z redo",
+  maskOutpaintKeys: "Focus a handle and use the arrow keys (Shift for bigger steps).",
+  maskApply: "Apply",
+  maskCancel: "Cancel",
+  maskWorking: "Working…",
+  overlayRole: "Overlay",
+  overlayPosition: (x, y, w, deg) => `centre at ${x} across, ${y} down, ${w} wide, turned ${deg}°`,
+  overlayKeys: "Arrows move · + − size · [ ] turn · Shift for bigger steps",
+  overlaySize: "Size",
+  overlayRotation: "Rotation",
+  overlayOpacity: "Opacity",
+  overlayDegrees: (f) => `${f}°`,
+  overlayConfidence: (share) => `Confidence ${share}`,
+  overlayNeedsReview: "Needs review",
+  overlayReset: "Reset",
+  overlayApply: "Apply",
+  jobsTitle: "Jobs",
+  jobsPill: "Jobs",
+  jobsRunning: (n, f) => (n === 1 ? "1 running" : `${f} running`),
+  jobsQueued: (n, f) => (n === 1 ? "1 queued" : `${f} queued`),
+  jobsFailed: (n, f) => (n === 1 ? "1 failed" : `${f} failed`),
+  jobsAllDone: "All done",
+  jobsNone: "No jobs",
+  jobsEmpty: "Nothing is running. Jobs you start show up here.",
+  jobsClearFinished: "Clear finished",
+  jobStatus: {
+    queued: "Queued",
+    running: "Running",
+    done: "Done",
+    failed: "Failed",
+    cancelled: "Cancelled",
+  },
+  jobProgress: (title) => `Progress of ${title}`,
+  jobCost: (money) => `~${money}`,
+  jobCostHint: "Estimated cost",
+  jobCancel: (title) => `Cancel ${title}`,
+  jobRetry: (title) => `Retry ${title}`,
+  jobDismiss: (title) => `Remove ${title} from the list`,
+  jobDoneSay: (title) => `${title} is done.`,
+  jobFailedSay: (title) => `${title} failed.`,
+};
+
 /** Strings of the components in `site.tsx`. */
 export const SITE_STRINGS: Pick<
   UIStrings,
@@ -4398,6 +4974,9 @@ export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   SHELL_STRINGS,
   APPEARANCE_STRINGS,
   COMMON_STRINGS,
+  CREATOR_STUDIO_STRINGS,
+  CREATOR_POSTS_STRINGS,
+  CREATOR_EDIT_STRINGS,
   COORDINATION_STRINGS,
   FRAME_STRINGS,
   APPROVAL_PREVIEWS_STRINGS,

@@ -431,6 +431,16 @@ Notiz (Auftrag aus HQ, 29.11.2026): Alles optional und abwärtskompatibel, mit z
 
 Notiz (Auftrag aus HQ 11j, 29.11.2026): Alles optional und abwärtskompatibel. Entscheidungen: Die eigenen Aktionen von `itemMenu` stehen nach den eingebauten, mit einem Strich abgesetzt und vor „In den Papierkorb“ (Gefährliches bleibt unten); Striche am Anfang, am Ende und doppelte fallen weg. Ein gesperrter Link-Eintrag ist ein gesperrter Button, damit er nie gefolgt wird; Leertaste löst einen Link-Eintrag aus wie jeden anderen. Mit `cc`/`bcc={false}` bleiben Empfänger, die der Entwurf schon in Cc/Bcc hat, sichtbar, damit niemand die Mail ungesehen bekommt. „Sichtbar“ beim Kürzel heißt: verbunden, nicht in `display: none` oder `inert`, nicht `visibility: hidden` und mit Größe; in jsdom gibt es kein Layout, Tests müssen `getBoundingClientRect` setzen. `triggerLabel` ersetzt den Namen, die Zeile darunter (Domain, Hinweis, Anzahl) hängt mit Komma an: sonst fehlt Sichtbares im Namen (WCAG 2.5.3, axe `label-content-name-mismatch`); dafür steht zwischen den beiden Zeilen ein Leerzeichen, das im Flex-Layout nicht gezeichnet wird. Neu ist der Typ `AccountSwitcherAccount`. `matchOption={false}` zeigt „all of these match“ als Text (bei einer vorhandenen Regel mit `any` deren Wort, nichts wird umgeschrieben). Keine neuen Texte nötig.
 
+### Phase 47: Creator-Gruppe, neues Logo, vollständige Doku (0.19.0)
+- [x] Gruppe „Creator“: `CharacterSheet`, `ReferenceBoard`/`ReferenceTile`, `PostCard`, `PostPreview`, `ContentCalendar`, `MaskEditor`, `OverlayEditor`, `JobTray` (auch als Pill für die Topbar), `ModelCompare`, `PromptField`, `ReelPlayer`
+- [x] Muster `CreatorStudioScreen` und `ContentPlannerScreen`
+- [x] Icons `characterSheet`, `reference`, `maskBrush`, `outpaint`, `reel`, `story`, `wardrobe` in der Bibliothek
+- [x] Neues Logo „21ui“ auf Website, Doku, Social-Karten, Favicon, App-Icons und im README (ohne Text daneben)
+- [x] Doku-Seiten für alle bisher undokumentierten Komponenten (ModelPicker, ThinkingLine, BudgetStop, Legend, FormField, SignatureEditor, AttachmentPreview, SideRail, FileCard, PermissionMatrix, StatusShape); ein Test hält jede exportierte Komponente auf einer Doku-Seite
+- [x] Landingpage: Gruppe Creator, Mission Control und Creator Studio unter den gezeigten Screens; Zahlen in README und Icon-Leitfaden
+
+Notiz: Der Wunsch kam aus einer App für KI-Personen und Social Content. Rollen und Stärke der Referenzen sind kompakte Auswahlen statt Segmente, weil drei Segmente auf eine Kachel von ~160px nicht passen. Variablen im PromptField sind Chips unter dem Feld; im Text bleiben sie `{name}`. Status der Posts laufen über die Badge-Töne des Kits (geplant = info, in Prüfung = signal). Der Kalender zieht mit Pointer-Events statt HTML5-Drag, damit Touch geht. Die Beispiele zeichnen ihre Bilder als SVG-Data-URLs und ein 3-KB-WebM, damit die Doku keine Anfragen macht.
+
 ## Offen (Robin)
 - Nach dem ersten Release über Trusted Publishing (0.2.1): je Package „Publishing access“ auf „Require two-factor authentication and disallow tokens“, npm-Token löschen, Secret `NPM_TOKEN` löschen
 - Hosting: die Doku läuft auf `ui.twentyfirst.media`; später evtl. `twentyfirst.design`
