@@ -6285,3 +6285,195 @@ export interface AssetCardProps extends BaseProps {
   /** More buttons in the action row. */
   actions?: ReactNode;
 }
+
+/* ── Creator studio (creator-studio.tsx) ── */
+/** Where a generated picture is: waiting, being made, done or failed. */
+export type CreatorJobState = "queued" | "generating" | "ready" | "failed";
+/** One view of a person on a character sheet (front, three-quarter, side, back …). */
+export interface CharacterPanel {
+  id: string;
+  /** What the view shows, e.g. "Front". */
+  label: string;
+  src?: string;
+  alt?: string;
+  /** Default: ready with a `src`, otherwise the sheet's state. */
+  state?: CreatorJobState;
+  error?: string;
+}
+export interface CharacterVersion {
+  id: string;
+  panels: CharacterPanel[];
+  /** Default: worked out from the panels. */
+  state?: CreatorJobState;
+  error?: string;
+  /** Name of the version in the comparison (default "Version 3"). */
+  label?: string;
+  /** A line under the panels: date, model, cost. */
+  meta?: ReactNode;
+}
+/** keep: the same person, new pictures · evolve: the same face, the rest may change · fresh: a new person from the prompt. */
+export type RegenerateMode = "keep" | "evolve" | "fresh";
+export interface CharacterSheetProps extends BaseProps {
+  /** The person's name, the sheet's title. */
+  name: string;
+  versions: CharacterVersion[];
+  /** The version shown (controlled; default the newest). */
+  version?: number;
+  defaultVersion?: number;
+  onVersionChange?: (index: number) => void;
+  /** Index of the version in use; "Make current" shows on the others. */
+  current?: number;
+  onMakeCurrent?: (index: number) => void;
+  /** Shows "Regenerate" with the modes; called with the chosen one. */
+  onRegenerate?: (mode: RegenerateMode) => void;
+  /** Modes offered (default keep, evolve, fresh). */
+  regenerateModes?: RegenerateMode[];
+  defaultMode?: RegenerateMode;
+  /** Switching versions is busy (disables the stepper). */
+  versionBusy?: boolean;
+  /** Two versions side by side (controlled); `null` shows one. */
+  compare?: [number, number] | null;
+  defaultCompare?: [number, number] | null;
+  onCompareChange?: (pair: [number, number] | null) => void;
+  /** Makes each ready view a button, e.g. to open it large. */
+  onPanelOpen?: (panel: CharacterPanel, versionIndex: number) => void;
+  /** Width / height of a view (default 3 / 4). */
+  ratio?: number;
+  /** More buttons after the built-in ones. */
+  actions?: ReactNode;
+  surface?: Surface;
+}
+/** What a reference image is for; apps add their own roles. */
+export type ReferenceRole =
+  "face" | "body" | "hair" | "outfit" | "pose" | "location" | "lighting" | "style" | (string & {});
+/** How closely the result follows the reference. */
+export type ReferenceStrength = "loose" | "normal" | "exact";
+export interface ReferenceItem {
+  id: string;
+  src?: string;
+  alt?: string;
+  role: ReferenceRole;
+  /** Default "normal". */
+  strength?: ReferenceStrength;
+  /** Default true; off keeps the image but leaves it out of the next generation. */
+  enabled?: boolean;
+  /** A name instead of the role's. */
+  label?: string;
+  /** While the app uploads it. */
+  state?: "uploading" | "ready" | "failed";
+  /** Upload progress 0–100. */
+  progress?: number;
+  error?: string;
+}
+export interface ReferenceTileProps extends BaseProps {
+  item: ReferenceItem;
+  /** Roles in the role menu (default face, body, hair, outfit, pose, location, lighting, style). */
+  roles?: ReferenceRole[];
+  /** Names of your own roles (the built-in ones come from the strings). */
+  roleLabels?: Record<string, string>;
+  onChange?: (item: ReferenceItem) => void;
+  onRemove?: () => void;
+  readOnly?: boolean;
+}
+export interface ReferenceBoardProps extends BaseProps {
+  /** The references in order (controlled). */
+  items?: ReferenceItem[];
+  defaultItems?: ReferenceItem[];
+  /** Order, role, strength or on/off changed, or one was removed. */
+  onChange?: (items: ReferenceItem[]) => void;
+  roles?: ReferenceRole[];
+  roleLabels?: Record<string, string>;
+  /** One section per role, each with its own upload tile. */
+  groupByRole?: boolean;
+  /** Shows the upload tile; the app uploads and adds the items (with `state: "uploading"`). */
+  onUpload?: (files: File[], role?: ReferenceRole) => void;
+  /** Default "image/*". */
+  accept?: string;
+  /** Called instead of removing the item from the list yourself. */
+  onRemove?: (id: string) => void;
+  /** Drag and keyboard sorting (default true). */
+  sortable?: boolean;
+  readOnly?: boolean;
+  /** Accessible name (default "References"). */
+  label?: string;
+  surface?: Surface;
+}
+export interface ModelResult {
+  id: string;
+  /** The model's name. */
+  model: string;
+  src?: string;
+  alt?: string;
+  /** The picture before (e.g. the input of an edit): a before/after slider in the cell. */
+  before?: string;
+  beforeAlt?: string;
+  durationMs?: number;
+  cost?: number;
+  currency?: string;
+  /** "1024 × 1024". */
+  size?: string;
+  /** Default ready with a `src`. */
+  state?: CreatorJobState;
+  error?: string;
+  meta?: ReactNode;
+}
+export interface ModelCompareProps extends BaseProps {
+  /** The prompt all results share, shown above them. */
+  prompt?: ReactNode;
+  /** 2 to 8 results. */
+  results: ModelResult[];
+  /** The chosen result (controlled); `null` for none. */
+  winner?: string | null;
+  defaultWinner?: string | null;
+  onWinnerChange?: (id: string | null) => void;
+  /** Default currency of the costs. */
+  currency?: string;
+  /** Most columns on wide screens (default as many as fit). */
+  columns?: number;
+  /** Width / height of the pictures (default 1). */
+  ratio?: number;
+  readOnly?: boolean;
+  /** Accessible name without a prompt (default "Results"). */
+  label?: string;
+  surface?: Surface;
+}
+export interface PromptVariable {
+  /** Inserted as `{name}`. */
+  name: string;
+  label?: string;
+  hint?: string;
+}
+export interface PromptLibraryEntry {
+  id: string;
+  title: string;
+  text: string;
+}
+export interface PromptFieldProps extends BaseProps {
+  /** Default "Prompt". */
+  label?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (v: string) => void;
+  placeholder?: string;
+  rows?: number;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+  hint?: ReactNode;
+  error?: ReactNode;
+  /** A counter turns red past it (typing is not blocked). */
+  max?: number;
+  /** "Avoid": things the result must not show, as chips (shown when any avoid prop is set). */
+  avoid?: string[];
+  defaultAvoid?: string[];
+  onAvoidChange?: (v: string[]) => void;
+  /** Chips that insert `{name}` at the cursor; used ones are ticked. */
+  variables?: PromptVariable[];
+  /** Saved prompts: "Insert from library" lists them and inserts one at the cursor. */
+  library?: PromptLibraryEntry[];
+  onInsert?: (entry: PromptLibraryEntry) => void;
+  /** "Insert from library" opens your own picker; call `insert(text)` with the choice. */
+  onLibrary?: (insert: (text: string) => void) => void;
+  /** The hint "Used word for word" (default true). */
+  verbatim?: boolean;
+}

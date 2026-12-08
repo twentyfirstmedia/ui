@@ -3567,6 +3567,206 @@ export const BRAND_STUDIO_STRINGS: Pick<
   copied: "Copied",
 };
 
+/** Strings of the components in `creator-studio.tsx`. */
+export interface UIStrings {
+  creatorState: Record<string, string>;
+  views: string;
+  versionN: (formatted: string) => string;
+  regenerateMode: string;
+  modeKeep: string;
+  modeEvolve: string;
+  modeFresh: string;
+  modeKeepHint: string;
+  modeEvolveHint: string;
+  modeFreshHint: string;
+  compareVersions: string;
+  closeCompare: string;
+  compareLeft: string;
+  compareRight: string;
+  referenceRoles: Record<string, string>;
+  referenceStrengths: Record<string, string>;
+  references: string;
+  referenceRole: string;
+  referenceStrength: string;
+  referenceUse: string;
+  useReference: (name: string) => string;
+  referenceOff: string;
+  referenceUploading: string;
+  referenceProgress: (percent: number) => string;
+  removeReference: (name: string) => string;
+  moveReference: (name: string) => string;
+  referenceHowToMove: string;
+  referenceGrabbed: (name: string, position: string, total: string) => string;
+  referenceMoved: (name: string, position: string, total: string) => string;
+  referenceDropped: (name: string, position: string, total: string) => string;
+  referenceCancelled: (name: string) => string;
+  addReference: string;
+  addReferenceFor: (role: string) => string;
+  dropReferences: string;
+  noReferences: string;
+  modelResults: string;
+  pickWinner: string;
+  winner: string;
+  durationLabel: string;
+  costLabel: string;
+  sizeLabel: string;
+  durationSeconds: (formatted: string) => string;
+  beforeOf: (model: string) => string;
+  beforeAfterOf: (model: string) => string;
+  usedVerbatim: string;
+  insertFromLibrary: string;
+  variables: string;
+  insertVariable: (name: string) => string;
+  variableUsed: string;
+  avoid: string;
+  avoidHint: string;
+  avoidPlaceholder: string;
+  chars: (formatted: string) => string;
+  charsOfMax: (formatted: string, max: string) => string;
+  promptTooLong: (over: string) => string;
+}
+export const CREATOR_STUDIO_STRINGS: Pick<
+  UIStrings,
+  | "creatorState"
+  | "views"
+  | "versionN"
+  | "currentVersion"
+  | "makeCurrent"
+  | "regenerate"
+  | "generate"
+  | "prompt"
+  | "regenerateMode"
+  | "modeKeep"
+  | "modeEvolve"
+  | "modeFresh"
+  | "modeKeepHint"
+  | "modeEvolveHint"
+  | "modeFreshHint"
+  | "compareVersions"
+  | "closeCompare"
+  | "compareLeft"
+  | "compareRight"
+  | "referenceRoles"
+  | "referenceStrengths"
+  | "references"
+  | "referenceRole"
+  | "referenceStrength"
+  | "referenceUse"
+  | "useReference"
+  | "referenceOff"
+  | "referenceUploading"
+  | "referenceProgress"
+  | "removeReference"
+  | "moveReference"
+  | "referenceHowToMove"
+  | "referenceGrabbed"
+  | "referenceMoved"
+  | "referenceDropped"
+  | "referenceCancelled"
+  | "addReference"
+  | "addReferenceFor"
+  | "dropReferences"
+  | "noReferences"
+  | "modelResults"
+  | "pickWinner"
+  | "winner"
+  | "durationLabel"
+  | "costLabel"
+  | "sizeLabel"
+  | "durationSeconds"
+  | "beforeOf"
+  | "beforeAfterOf"
+  | "usedVerbatim"
+  | "insertFromLibrary"
+  | "variables"
+  | "insertVariable"
+  | "variableUsed"
+  | "avoid"
+  | "avoidHint"
+  | "avoidPlaceholder"
+  | "chars"
+  | "charsOfMax"
+  | "promptTooLong"
+> = {
+  creatorState: {
+    queued: "Queued",
+    generating: "Generating",
+    ready: "Ready",
+    failed: "Failed",
+  },
+  views: "Views",
+  versionN: (n) => `Version ${n}`,
+  currentVersion: "Current",
+  makeCurrent: "Make current",
+  regenerate: "Regenerate",
+  generate: "Generate",
+  prompt: "Prompt",
+  regenerateMode: "How much may change",
+  modeKeep: "Keep",
+  modeEvolve: "Evolve",
+  modeFresh: "Fresh",
+  modeKeepHint: "The same person in new pictures.",
+  modeEvolveHint: "The same face; body, age and style may change.",
+  modeFreshHint: "A new person from the prompt.",
+  compareVersions: "Compare",
+  closeCompare: "Close comparison",
+  compareLeft: "Left version",
+  compareRight: "Right version",
+  referenceRoles: {
+    face: "Face",
+    body: "Body",
+    hair: "Hair",
+    outfit: "Outfit",
+    pose: "Pose",
+    location: "Location",
+    lighting: "Lighting",
+    style: "Style",
+  },
+  referenceStrengths: { loose: "Loose", normal: "Normal", exact: "Exact" },
+  references: "References",
+  referenceRole: "Role",
+  referenceStrength: "Strength",
+  referenceUse: "Use",
+  useReference: (name) => `Use ${name}`,
+  referenceOff: "Off",
+  referenceUploading: "Uploading",
+  referenceProgress: (percent) => `Uploading ${percent}%`,
+  removeReference: (name) => `Remove ${name}`,
+  moveReference: (name) => `Move ${name}`,
+  referenceHowToMove:
+    "Press Space to pick it up, the arrow keys to move it, Space to drop it and Escape to cancel. Or drag it.",
+  referenceGrabbed: (name, position, total) =>
+    `${name} picked up, position ${position} of ${total}.`,
+  referenceMoved: (name, position, total) => `${name}, position ${position} of ${total}.`,
+  referenceDropped: (name, position, total) =>
+    `${name} dropped at position ${position} of ${total}.`,
+  referenceCancelled: (name) => `${name} back in its place.`,
+  addReference: "Add references",
+  addReferenceFor: (role) => `Add ${role.toLowerCase()} references`,
+  dropReferences: "Drop images or click",
+  noReferences: "No references yet.",
+  modelResults: "Results",
+  pickWinner: "Pick winner",
+  winner: "Winner",
+  durationLabel: "Time",
+  costLabel: "Cost",
+  sizeLabel: "Size",
+  durationSeconds: (n) => `${n} s`,
+  beforeOf: (model) => `Before ${model}`,
+  beforeAfterOf: (model) => `Before and after ${model}`,
+  usedVerbatim: "Used word for word",
+  insertFromLibrary: "Insert from library",
+  variables: "Variables",
+  insertVariable: (name) => `Insert ${name}`,
+  variableUsed: "used",
+  avoid: "Avoid",
+  avoidHint: "What the result must not show.",
+  avoidPlaceholder: "Add and press Enter",
+  chars: (n) => `${n} characters`,
+  charsOfMax: (n, max) => `${n} of ${max} characters`,
+  promptTooLong: (over) => `${over} characters too long`,
+};
+
 /** Strings of the components in `site.tsx`. */
 export const SITE_STRINGS: Pick<
   UIStrings,
@@ -4398,6 +4598,7 @@ export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   SHELL_STRINGS,
   APPEARANCE_STRINGS,
   COMMON_STRINGS,
+  CREATOR_STUDIO_STRINGS,
   COORDINATION_STRINGS,
   FRAME_STRINGS,
   APPROVAL_PREVIEWS_STRINGS,

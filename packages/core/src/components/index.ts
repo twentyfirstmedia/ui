@@ -351,4 +351,12 @@ export {
 export { FileBrowser, FilePicker, fileKindOf } from "./files.js";
 export { InvoiceEditor, ImportSuggestions, PeriodLock } from "./finance.js";
 export { PaletteSwatches, AssetCard } from "./brand-studio.js";
+export {
+  CharacterSheet,
+  ReferenceBoard,
+  ReferenceTile,
+  ModelCompare,
+  PromptField,
+  REFERENCE_ROLES,
+} from "./creator-studio.js";
 export type * from "./types.js";

@@ -2445,5 +2445,33 @@
       "CommandPalette",
       "AppearanceProvider"
     ]
+  },
+  {
+    "name": "CharacterSheet",
+    "group": "Creator",
+    "width": 1000,
+    "height": 1000,
+    "components": ["CharacterSheet"]
+  },
+  {
+    "name": "ReferenceBoard",
+    "group": "Creator",
+    "width": 1000,
+    "height": 1200,
+    "components": ["ReferenceBoard", "ReferenceTile"]
+  },
+  {
+    "name": "ModelCompare",
+    "group": "Creator",
+    "width": 1000,
+    "height": 560,
+    "components": ["ModelCompare", "BeforeAfter"]
+  },
+  {
+    "name": "PromptField",
+    "group": "Creator",
+    "width": 800,
+    "height": 620,
+    "components": ["PromptField", "TagInput"]
   }
 ]
