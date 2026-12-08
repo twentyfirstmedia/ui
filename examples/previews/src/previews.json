@@ -2539,5 +2539,22 @@
     "width": 720,
     "height": 720,
     "components": ["JobTray", "Panel"]
+  },
+  {
+    "name": "CreatorStudioScreen",
+    "group": "Pages",
+    "width": 1440,
+    "height": 1400,
+    "components": [
+      "AppShell",
+      "CharacterSheet",
+      "ReferenceBoard",
+      "PostCard",
+      "JobTray",
+      "PageHeader",
+      "Panel",
+      "SearchTrigger",
+      "Button"
+    ]
   }
 ]

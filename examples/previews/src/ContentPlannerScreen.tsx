@@ -97,7 +97,7 @@ export default function Preview() {
       {entry && post && (
         <Drawer
           inline
-          width={420}
+          width="min(420px, 100%)"
           title={entry.title ?? "Post"}
           subtitle={formatDate(entry.date, {
             weekday: "long",
