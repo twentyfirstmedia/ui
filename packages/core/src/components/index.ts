@@ -367,4 +367,18 @@ export {
   captionLength,
   weekStartOf,
 } from "./creator-posts.js";
+export {
+  MaskEditor,
+  OverlayEditor,
+  JobTray,
+  maskHistory,
+  maskRegion,
+  outpaintPreset,
+  clampPadding,
+  renderMask,
+  clampOverlay,
+  overlayKey,
+  type MaskHistory,
+  type MaskHistoryAction,
+} from "./creator-edit.js";
 export type * from "./types.js";

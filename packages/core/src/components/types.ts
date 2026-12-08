@@ -6611,3 +6611,183 @@ export interface ReelPlayerProps extends BaseProps {
   meta?: ReactNode;
   actions?: ReactNode;
 }
+
+/* ── Creator: editing tools (creator-edit.tsx) ── */
+export type MaskMode = "inpaint" | "outpaint";
+export type MaskTool = "brush" | "eraser" | "rect";
+/** One mask stroke in image pixels: a brush or eraser line, or a rectangle (two corners). */
+export interface MaskStroke {
+  tool: MaskTool;
+  /** Brush width in image pixels (0 for a rectangle). */
+  size: number;
+  points: { x: number; y: number }[];
+}
+/** How far each side of the image is extended for outpainting, in image pixels. */
+export interface OutpaintPadding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+export type OutpaintPreset = "zoom-1.5" | "zoom-2" | "square" | "portrait" | "story" | "landscape";
+/** What `MaskEditor` hands to `onSubmit`. */
+export interface MaskEditorResult {
+  mode: MaskMode;
+  prompt: string;
+  /** Inpaint: the mask as a PNG data URL at the image's size, white where it should change. */
+  mask?: string;
+  /** Inpaint: the strokes behind the mask (image pixels). */
+  strokes?: MaskStroke[];
+  /** Outpaint: how far each side grows. */
+  padding?: OutpaintPadding;
+  /** The size of the result in pixels (the image plus padding). */
+  size?: { width: number; height: number };
+}
+/** Methods on `MaskEditor`'s `ref`. */
+export interface MaskEditorHandle {
+  /** The current mask as a PNG data URL (white = change), or null before the image loaded. */
+  toDataURL: () => string | null;
+  toBlob: () => Promise<Blob | null>;
+  undo: () => void;
+  redo: () => void;
+  clear: () => void;
+}
+export interface MaskEditorProps extends BaseProps {
+  /** The image to edit (a URL or data URL of your own; the kit loads nothing else). */
+  src: string;
+  alt: string;
+  /** The image's size in pixels, when known before it loads (the mask uses this size). */
+  width?: number;
+  height?: number;
+  mode?: MaskMode;
+  defaultMode?: MaskMode;
+  onModeChange?: (mode: MaskMode) => void;
+  /** The modes offered (default both; one hides the switch). */
+  modes?: MaskMode[];
+  prompt?: string;
+  defaultPrompt?: string;
+  onPromptChange?: (prompt: string) => void;
+  promptLabel?: string;
+  promptPlaceholder?: string;
+  tool?: MaskTool;
+  defaultTool?: MaskTool;
+  onToolChange?: (tool: MaskTool) => void;
+  /** Brush size in screen pixels (default 40). */
+  brushSize?: number;
+  defaultBrushSize?: number;
+  onBrushSizeChange?: (size: number) => void;
+  minBrushSize?: number;
+  maxBrushSize?: number;
+  /** The mask (controlled), e.g. to keep it while the editor closes. */
+  strokes?: MaskStroke[];
+  defaultStrokes?: MaskStroke[];
+  onStrokesChange?: (strokes: MaskStroke[]) => void;
+  padding?: OutpaintPadding;
+  defaultPadding?: OutpaintPadding;
+  onPaddingChange?: (padding: OutpaintPadding) => void;
+  /** Largest extension per side, as a share of that side (default 1 = 100 %). */
+  maxPadding?: number;
+  /** Frame presets offered in outpaint mode. */
+  presets?: OutpaintPreset[];
+  /** "Apply": gets the mask or padding; return a Promise to show a busy state until it settles. */
+  onSubmit?: (result: MaskEditorResult) => void | Promise<unknown>;
+  submitLabel?: string;
+  onCancel?: () => void;
+  cancelLabel?: string;
+  /** More buttons before Cancel and Apply. */
+  actions?: ReactNode;
+  busy?: boolean;
+  ref?: Ref<MaskEditorHandle>;
+}
+/** Where an overlay sits on the image: centre (0–1 of the image), width as a share of the image's width, degrees, opacity 0–1. */
+export interface OverlayTransform {
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  opacity: number;
+}
+export interface OverlayEditorProps extends BaseProps {
+  /** The image the overlay goes on. */
+  src: string;
+  alt: string;
+  /** The overlay: a logo, a product face, a watch dial (transparent PNG or SVG). */
+  overlay: string;
+  /** Accessible name of the overlay (default "Overlay"). */
+  overlayAlt?: string;
+  value?: OverlayTransform;
+  defaultValue?: Partial<OverlayTransform>;
+  onChange?: (value: OverlayTransform) => void;
+  /** How sure the placement is, 0–1 (e.g. from a detector), shown as a percentage. */
+  confidence?: number;
+  /** Below this confidence the overlay needs review (default 0.7). */
+  reviewThreshold?: number;
+  /** Marks it for review whatever the confidence. */
+  needsReview?: boolean;
+  /** Why it needs review, shown next to the badge. */
+  reviewReason?: ReactNode;
+  /** "Apply": return a Promise to show a busy state until it settles. */
+  onApply?: (value: OverlayTransform) => void | Promise<unknown>;
+  applyLabel?: string;
+  /** Called after "Reset" put the overlay back to its start. */
+  onReset?: () => void;
+  actions?: ReactNode;
+  busy?: boolean;
+}
+export type CreatorJobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+export interface CreatorJob {
+  id: string;
+  /** What runs ("Character sheet · Mara"). */
+  title: string;
+  status: CreatorJobStatus;
+  /** 0–1; leave out while the share is unknown (an indeterminate bar). */
+  progress?: number;
+  /** The current step ("Rendering side view"). */
+  step?: string;
+  /** A second line, e.g. the model. */
+  subtitle?: string;
+  /** Estimated cost in `currency`. */
+  cost?: number;
+  currency?: string;
+  /** Why it failed. */
+  error?: string;
+  /** The result (or the job's page): makes the title a link. */
+  href?: string;
+  /** A small preview instead of the status icon. */
+  thumbnail?: string;
+  /** Set false where a job cannot be cancelled or retried. */
+  canCancel?: boolean;
+  canRetry?: boolean;
+}
+export interface JobTrayProps extends BaseProps {
+  jobs: CreatorJob[];
+  /** "panel" (default): a collapsible list; "pill": a button with the count for the top bar that opens the list. */
+  variant?: "panel" | "pill";
+  /** Heading (default "Jobs"). */
+  title?: string;
+  /** Panel: collapsed to its header (controlled). */
+  collapsed?: boolean;
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Panel: fixed at the bottom right of the window, over the page. */
+  floating?: boolean;
+  /** Pill: the list is open (controlled). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Pill: which edge the list lines up with (default end). */
+  align?: "start" | "end";
+  /** Pill: render nothing while there are no jobs. */
+  hideWhenEmpty?: boolean;
+  onCancel?: (id: string) => void;
+  onRetry?: (id: string) => void;
+  /** Removes one finished job from the list. */
+  onDismiss?: (id: string) => void;
+  /** Shows "Clear finished" while some are done, failed or cancelled. */
+  onClearFinished?: () => void;
+  /** Default currency of the costs (default EUR). */
+  currency?: string;
+  emptyText?: string;
+  /** Height of the list before it scrolls (CSS length). */
+  maxHeight?: number | string;
+  linkAs?: ElementType;
+}
