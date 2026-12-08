@@ -363,8 +363,10 @@
   top: 4px;
   right: 4px;
   display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--media-scrim);
   color: var(--media-ink);
-  filter: drop-shadow(0 0 2px var(--media-scrim));
 }
 
 /* ── ContentCalendar ── */
@@ -615,6 +617,13 @@
 /* ── ReelPlayer (on AssetCard's frame and states) ── */
 .tf-reel .tf-reel-media {
   aspect-ratio: 9 / 16;
+  container-type: inline-size;
+}
+/* narrow tiles keep the seek bar long; the time stays in the slider's value text */
+@container (max-width: 220px) {
+  .tf-reel-time {
+    display: none;
+  }
 }
 .tf-reel-media video,
 .tf-reel-poster {
@@ -633,6 +642,12 @@
 }
 .tf-reel-media .tf-asset-placeholder {
   position: relative;
+}
+.tf-reel-poster ~ .tf-asset-placeholder > span {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
 }
 .tf-reel-big {
   position: absolute;

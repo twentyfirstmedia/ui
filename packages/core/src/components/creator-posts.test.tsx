@@ -130,7 +130,9 @@ describe("ContentCalendar", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "April 2026" })).toBeTruthy();
-    const day = screen.getByRole("gridcell", { name: "Tuesday, April 14, 3 posts" });
+    const day = screen
+      .getByText("Tuesday, April 14, 3 posts")
+      .closest<HTMLElement>("[role=gridcell]")!;
     expect(within(day).getAllByRole("button", { pressed: false })).toHaveLength(2);
     expect(within(day).getByRole("button", { name: "1 more post" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "New post on Wednesday, April 15" }));
@@ -236,7 +238,7 @@ describe("German", () => {
     expect(screen.getByText("Bezahlte Partnerschaft")).toBeTruthy();
     expect(screen.getByText(/^Geplant für /)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "April 2026" })).toBeTruthy();
-    expect(screen.getByRole("gridcell", { name: "Dienstag, 14. April, 3 Beiträge" })).toBeTruthy();
+    expect(screen.getByText("Dienstag, 14. April, 3 Beiträge")).toBeTruthy();
     expect(screen.getByText("0:15 lang")).toBeTruthy();
     const text = container.textContent || "";
     for (const en of ["Paid partnership", "Scheduled for", "Today", "Queued", "more post"])

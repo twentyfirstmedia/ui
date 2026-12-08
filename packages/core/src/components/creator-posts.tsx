@@ -766,12 +766,12 @@ export function ContentCalendar(p: ContentCalendarProps) {
                     target && "target",
                   )}
                   data-ccal-day={k}
-                  aria-label={
-                    dayLong(d) + (list.length ? ", " + t.ccalPostsCount(list.length) : "")
-                  }
                 >
                   <span className="tf-ccal-num" aria-hidden>
                     {d.getDate()}
+                  </span>
+                  <span className="tf-sr-only">
+                    {dayLong(d) + (list.length ? ", " + t.ccalPostsCount(list.length) : "")}
                   </span>
                   <div className="tf-ccal-thumbs">
                     {shown.map((x) => thumb(x))}

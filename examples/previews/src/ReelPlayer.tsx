@@ -1,21 +1,21 @@
 import { Button, ReelPlayer } from "@twentyfirstmedia/ui-core";
-import { NIGHT_TALL, PIER_TALL } from "./_posts";
+import { NIGHT_TALL, PIER_REEL, PIER_TALL } from "./_posts";
 
 export default function Preview() {
   return (
     <div
       className="tf-grid"
       style={{
-        gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
         gap: 16,
         alignItems: "start",
       }}
     >
       <ReelPlayer
         title="Sunset on the pier"
-        state="ready"
+        src={PIER_REEL}
         poster={PIER_TALL}
-        duration={14}
+        duration={4}
         watermark
         meta="1080 × 1920 · €0.42"
         actions={
