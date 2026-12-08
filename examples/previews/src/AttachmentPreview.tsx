@@ -2,7 +2,7 @@ import { AttachmentPreview, Button } from "@twentyfirstmedia/ui-core";
 
 export default function Preview() {
   return (
-    <div style={{ display: "grid", minHeight: 420 }}>
+    <div style={{ position: "relative", height: 560 }}>
       <AttachmentPreview
         inline
         width="100%"
