@@ -3567,6 +3567,165 @@ export const BRAND_STUDIO_STRINGS: Pick<
   copied: "Copied",
 };
 
+/** Strings of the components in `creator-posts.tsx`. */
+export interface UIStrings {
+  postDraft: string;
+  postReview: string;
+  postScheduled: string;
+  postPublishing: string;
+  postLive: string;
+  postFailed: string;
+  postFeed: string;
+  postSquare: string;
+  postStory: string;
+  postReel: string;
+  postAd: string;
+  postSelect: string;
+  postNoCaption: string;
+  postScheduledFor: (when: string) => string;
+  postPublishedAt: (when: string) => string;
+  postCaptionCount: (n: string, max: string) => string;
+  postVerified: string;
+  postMore: string;
+  postLess: string;
+  postPreviewView: string;
+  postPreviewPost: string;
+  postPreviewGrid: string;
+  postProfileGrid: (name: string) => string;
+  postPreviewOf: (format: string) => string;
+  postThisPost: string;
+  postSendMessage: string;
+  ccalPrevMonth: string;
+  ccalNextMonth: string;
+  ccalToday: string;
+  ccalNewPost: string;
+  ccalNothingPlanned: string;
+  ccalPostsCount: (n: number) => string;
+  ccalMore: (n: number) => string;
+  ccalAddOn: (day: string) => string;
+  ccalMoveHint: string;
+  ccalPickedUp: string;
+  ccalMoved: (day: string) => string;
+  ccalMoveCancelled: string;
+  reelQueued: string;
+  reelGenerating: string;
+  reelReady: string;
+  reelFailed: string;
+  reelPlay: string;
+  reelPause: string;
+  reelMute: string;
+  reelUnmute: string;
+  reelSeek: string;
+  reelTime: (time: string, total: string) => string;
+  reelDuration: (d: string) => string;
+  reelWatermark: string;
+}
+export const CREATOR_POSTS_STRINGS: Pick<
+  UIStrings,
+  | "postDraft"
+  | "postReview"
+  | "postScheduled"
+  | "postPublishing"
+  | "postLive"
+  | "postFailed"
+  | "postFeed"
+  | "postSquare"
+  | "postStory"
+  | "postReel"
+  | "postAd"
+  | "postSelect"
+  | "postNoCaption"
+  | "postScheduledFor"
+  | "postPublishedAt"
+  | "postCaptionCount"
+  | "postVerified"
+  | "postMore"
+  | "postLess"
+  | "postPreviewView"
+  | "postPreviewPost"
+  | "postPreviewGrid"
+  | "postProfileGrid"
+  | "postPreviewOf"
+  | "postThisPost"
+  | "postSendMessage"
+  | "ccalPrevMonth"
+  | "ccalNextMonth"
+  | "ccalToday"
+  | "ccalNewPost"
+  | "ccalNothingPlanned"
+  | "ccalPostsCount"
+  | "ccalMore"
+  | "ccalAddOn"
+  | "ccalMoveHint"
+  | "ccalPickedUp"
+  | "ccalMoved"
+  | "ccalMoveCancelled"
+  | "reelQueued"
+  | "reelGenerating"
+  | "reelReady"
+  | "reelFailed"
+  | "reelPlay"
+  | "reelPause"
+  | "reelMute"
+  | "reelUnmute"
+  | "reelSeek"
+  | "reelTime"
+  | "reelDuration"
+  | "reelWatermark"
+> = {
+  postDraft: "Draft",
+  postReview: "In review",
+  postScheduled: "Scheduled",
+  postPublishing: "Publishing",
+  postLive: "Live",
+  postFailed: "Failed",
+  postFeed: "Feed",
+  postSquare: "Square",
+  postStory: "Story",
+  postReel: "Reel",
+  postAd: "Paid partnership",
+  postSelect: "Select post",
+  postNoCaption: "No caption yet",
+  postScheduledFor: (when) => `Scheduled for ${when}`,
+  postPublishedAt: (when) => `Published ${when}`,
+  postCaptionCount: (n, max) => `${n} of ${max} characters`,
+  postVerified: "Verified",
+  postMore: "more",
+  postLess: "less",
+  postPreviewView: "Preview",
+  postPreviewPost: "Post",
+  postPreviewGrid: "Grid",
+  postProfileGrid: (name) => `Profile grid of ${name}`,
+  postPreviewOf: (format) => `${format} preview`,
+  postThisPost: "This post",
+  postSendMessage: "Send message",
+  ccalPrevMonth: "Previous month",
+  ccalNextMonth: "Next month",
+  ccalToday: "Today",
+  ccalNewPost: "New post",
+  ccalNothingPlanned: "Nothing planned this month",
+  ccalPostsCount: (n) => (n === 1 ? "1 post" : `${n} posts`),
+  ccalMore: (n) => (n === 1 ? "1 more post" : `${n} more posts`),
+  ccalAddOn: (day) => `New post on ${day}`,
+  ccalMoveHint:
+    "Press Space to pick the post up, the arrow keys to choose a day, Enter to drop it there, Escape to cancel.",
+  ccalPickedUp: "Picked up. Choose a day with the arrow keys, then press Enter.",
+  ccalMoved: (day) => `Moved to ${day}`,
+  ccalMoveCancelled: "Not moved",
+  reelQueued: "Queued",
+  reelGenerating: "Generating",
+  reelReady: "Ready",
+  reelFailed: "Failed",
+  reelPlay: "Play",
+  reelPause: "Pause",
+  reelMute: "Mute",
+  reelUnmute: "Unmute",
+  reelSeek: "Seek",
+  reelTime: (time, total) => `${time} of ${total}`,
+  reelDuration: (d) => `${d} long`,
+  reelWatermark: "Preview",
+};
+
 /** Strings of the components in `site.tsx`. */
 export const SITE_STRINGS: Pick<
   UIStrings,
@@ -4398,6 +4557,7 @@ export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   SHELL_STRINGS,
   APPEARANCE_STRINGS,
   COMMON_STRINGS,
+  CREATOR_POSTS_STRINGS,
   COORDINATION_STRINGS,
   FRAME_STRINGS,
   APPROVAL_PREVIEWS_STRINGS,
