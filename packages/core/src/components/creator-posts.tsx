@@ -126,6 +126,16 @@ export function PostCard(p: PostCardProps) {
       : null;
   const name = `${formatWord(format)}, ${statusWord(status)}`;
   const media = <PostMedia post={post} label={formatWord(format)} />;
+  const opener = p.href ? (
+    <Link href={p.href} className="tf-postcard-open" aria-labelledby={uid + "-t"} />
+  ) : p.onOpen ? (
+    <button
+      type="button"
+      className="tf-postcard-open"
+      aria-labelledby={uid + "-t"}
+      onClick={p.onOpen}
+    />
+  ) : null;
   return (
     <article
       className={cx(
@@ -133,29 +143,18 @@ export function PostCard(p: PostCardProps) {
         "fmt-" + format,
         "is-" + status,
         selected && "selected",
+        opener && "clickable",
         p.surface && "tf-" + p.surface,
         p.className,
       )}
       style={p.style}
       aria-labelledby={uid + "-t"}
     >
+      {/* the whole card opens the post: one link or button stretched over it (no nesting), the
+          checkbox, links and actions sit above it */}
+      {opener}
       <div className="tf-postcard-media">
-        {p.href ? (
-          <Link href={p.href} className="tf-postcard-open" aria-labelledby={uid + "-t"}>
-            {media}
-          </Link>
-        ) : p.onOpen ? (
-          <button
-            type="button"
-            className="tf-postcard-open"
-            aria-labelledby={uid + "-t"}
-            onClick={p.onOpen}
-          >
-            {media}
-          </button>
-        ) : (
-          media
-        )}
+        {media}
         <span className="tf-postcard-format" aria-hidden>
           <Icon name={FORMAT_ICON[format]} size={14} />
           {formatWord(format)}
@@ -205,12 +204,14 @@ export function PostCard(p: PostCardProps) {
             </span>
           )}
           {ad && <span className="tf-postcard-ad">{ad}</span>}
-          <span
-            className={cx("tf-postcard-count", over && "over")}
-            aria-label={t.postCaptionCount(formatNumber(len), formatNumber(max))}
-          >
-            {formatNumber(len)}/{formatNumber(max)}
-          </span>
+          {p.showCaptionCount !== false && (
+            <span
+              className={cx("tf-postcard-count", over && "over")}
+              aria-label={t.postCaptionCount(formatNumber(len), formatNumber(max))}
+            >
+              {formatNumber(len)}/{formatNumber(max)}
+            </span>
+          )}
         </div>
         {status === "failed" && post.error && (
           <p className="tf-postcard-error" role="alert">

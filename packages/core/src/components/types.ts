@@ -6385,6 +6385,12 @@ export interface ReferenceBoardProps extends BaseProps {
   roleLabels?: Record<string, string>;
   /** One section per role, each with its own upload tile. */
   groupByRole?: boolean;
+  /**
+   * With `groupByRole`: `"stack"` (default) puts the role sections under each other; `"columns"`
+   * puts them side by side in equal columns (top-aligned, at most four) once the board is about
+   * 960px wide (a container query on the board, not the window), and stacks them below that.
+   */
+  groupLayout?: "stack" | "columns";
   /** Shows the upload tile; the app uploads and adds the items (with `state: "uploading"`). */
   onUpload?: (files: File[], role?: ReferenceRole) => void;
   /** Default "image/*". */
@@ -6426,6 +6432,12 @@ export interface ModelCompareProps extends BaseProps {
   winner?: string | null;
   defaultWinner?: string | null;
   onWinnerChange?: (id: string | null) => void;
+  /**
+   * Opens a result larger (your full-screen view). The picture becomes a button ("View larger:
+   * <model>"); with `before`, the before/after area outside the handle does, and the handle keeps
+   * dragging.
+   */
+  onOpen?: (resultId: string) => void;
   /** Default currency of the costs. */
   currency?: string;
   /** Most columns on wide screens (default as many as fit). */
@@ -6474,6 +6486,12 @@ export interface PromptFieldProps extends BaseProps {
   onInsert?: (entry: PromptLibraryEntry) => void;
   /** "Insert from library" opens your own picker; call `insert(text)` with the choice. */
   onLibrary?: (insert: (text: string) => void) => void;
+  /**
+   * What a library entry does (`library` and the `insert` callback of `onLibrary`): `"insert"`
+   * (default) puts it at the cursor, `"replace"` replaces the whole text. Replacing goes through
+   * the browser's editing, so Ctrl/⌘+Z brings the old text back.
+   */
+  libraryMode?: "insert" | "replace";
   /** The hint "Used word for word" (default true). */
   verbatim?: boolean;
 }
@@ -6507,10 +6525,21 @@ export interface PostCardProps extends BaseProps {
   post: CreatorPost;
   /** Most characters the channel allows in a caption (default 2200); more turns the counter red. */
   maxCaption?: number;
-  /** The post's page: the media becomes a link (with `linkAs` or `UIProvider linkAs`). */
+  /**
+   * Shows the caption counter ("33/2,200"; default true). Turn it off in overview grids, where
+   * it is noise; keep it in editors.
+   */
+  showCaptionCount?: boolean;
+  /**
+   * The post's page: the whole card becomes a link (with `linkAs` or `UIProvider linkAs`), as one
+   * link stretched over the card; the checkbox, links and `actions` stay clickable above it.
+   */
   href?: string;
   linkAs?: ElementType;
-  /** Opens the post (a drawer with `PostPreview`, an editor) when the media is clicked. */
+  /**
+   * Opens the post (a drawer with `PostPreview`, an editor) on a click anywhere on the card: one
+   * button stretched over it; the checkbox, links and `actions` stay clickable above it.
+   */
   onOpen?: () => void;
   /** Shows a checkbox on the media for bulk actions. */
   selectable?: boolean;
@@ -6630,6 +6659,12 @@ export interface OutpaintPadding {
   left: number;
 }
 export type OutpaintPreset = "zoom-1.5" | "zoom-2" | "square" | "portrait" | "story" | "landscape";
+/** A frame preset of your own for `MaskEditor`: each side as a share of the image's side. */
+export interface OutpaintFramePreset {
+  id: string;
+  label: string;
+  frame: OutpaintPadding;
+}
 /** What `MaskEditor` hands to `onSubmit`. */
 export interface MaskEditorResult {
   mode: MaskMode;
@@ -6642,6 +6677,8 @@ export interface MaskEditorResult {
   padding?: OutpaintPadding;
   /** The size of the result in pixels (the image plus padding). */
   size?: { width: number; height: number };
+  /** Outpaint with `outpaintPresets` or `snapToPresets`: the id of the preset the padding matches. */
+  preset?: string;
 }
 /** Methods on `MaskEditor`'s `ref`. */
 export interface MaskEditorHandle {
@@ -6684,11 +6721,27 @@ export interface MaskEditorProps extends BaseProps {
   onStrokesChange?: (strokes: MaskStroke[]) => void;
   padding?: OutpaintPadding;
   defaultPadding?: OutpaintPadding;
-  onPaddingChange?: (padding: OutpaintPadding) => void;
-  /** Largest extension per side, as a share of that side (default 1 = 100 %). */
+  /** `presetId` (with `outpaintPresets` or `snapToPresets`): the preset the padding matches, if any. */
+  onPaddingChange?: (padding: OutpaintPadding, presetId?: string) => void;
+  /**
+   * Largest extension per side, as a share of that side (default 1 = 100 %). With
+   * `outpaintPresets` it grows on its own to fit the largest preset.
+   */
   maxPadding?: number;
   /** Frame presets offered in outpaint mode. */
   presets?: OutpaintPreset[];
+  /**
+   * Your own frame presets instead of the built-in ones (`presets`), e.g. exactly what your
+   * server can extend: each side as a share of the image's side (`{ left: 0.5 }` adds half the
+   * width on the left).
+   */
+  outpaintPresets?: OutpaintFramePreset[];
+  /**
+   * The frame only takes preset sizes: a dragged side snaps to the nearest preset (or back to no
+   * extension) when let go, and the arrow keys on a handle jump to the next preset that way. The
+   * chosen preset's `id` comes with `onPaddingChange` and `onSubmit`.
+   */
+  snapToPresets?: boolean;
   /** "Apply": gets the mask or padding; return a Promise to show a busy state until it settles. */
   onSubmit?: (result: MaskEditorResult) => void | Promise<unknown>;
   submitLabel?: string;
@@ -6706,6 +6759,17 @@ export interface OverlayTransform {
   scale: number;
   rotation: number;
   opacity: number;
+  /**
+   * Perspective: the overlay's size along its foreshortened axis, 0.1–1 (default 1 = flat on).
+   * A round dial seen at an angle is an ellipse whose short axis is `squash` of its long one.
+   */
+  squash?: number;
+  /**
+   * Perspective: which way the overlay is foreshortened, −90…90° from its vertical axis (default
+   * 0 = squashed top to bottom). The preview draws `rotate(tilt) scaleY(squash) rotate(−tilt)` on
+   * `.tf-overlayed-art`, an affine stand-in for a surface turned away from the camera.
+   */
+  tilt?: number;
 }
 export interface OverlayEditorProps extends BaseProps {
   /** The image the overlay goes on. */
@@ -6733,6 +6797,19 @@ export interface OverlayEditorProps extends BaseProps {
   onReset?: () => void;
   actions?: ReactNode;
   busy?: boolean;
+  /**
+   * Shows the "Squash" and "Tilt" sliders (the value's `squash` and `tilt`), for overlays on
+   * surfaces seen at an angle such as a watch face (default false). The preview always draws
+   * `squash` and `tilt` when the value carries them.
+   */
+  perspective?: boolean;
+  /** Shows the opacity slider (default true). */
+  showOpacity?: boolean;
+  /**
+   * With `showOpacity={false}`: the overlay's opacity in the preview, 0–1 (default 1). The value's
+   * `opacity` is left as it is.
+   */
+  previewOpacity?: number;
 }
 export type CreatorJobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 export interface CreatorJob {

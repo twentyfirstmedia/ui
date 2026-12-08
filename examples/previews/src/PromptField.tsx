@@ -30,6 +30,24 @@ export default function Preview() {
         ]}
       />
       <PromptField
+        label="Prompt from a template"
+        hint="A template replaces the whole prompt; Ctrl/⌘+Z brings the old one back."
+        defaultValue="My own prompt that a template will replace"
+        libraryMode="replace"
+        library={[
+          {
+            id: "t1",
+            title: "Morning coffee",
+            text: "{name} at a café window, morning light, cup in hand, candid",
+          },
+          {
+            id: "t2",
+            title: "City walk",
+            text: "{name} walking through old town streets, overcast, street photo",
+          },
+        ]}
+      />
+      <PromptField
         label="Caption idea"
         placeholder="What should the post say?"
         rows={3}

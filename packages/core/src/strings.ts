@@ -3606,6 +3606,7 @@ export interface UIStrings {
   noReferences: string;
   modelResults: string;
   pickWinner: string;
+  enlargeResult: (model: string) => string;
   winner: string;
   durationLabel: string;
   costLabel: string;
@@ -3615,6 +3616,7 @@ export interface UIStrings {
   beforeAfterOf: (model: string) => string;
   usedVerbatim: string;
   insertFromLibrary: string;
+  promptReplaced: (title: string) => string;
   variables: string;
   insertVariable: (name: string) => string;
   variableUsed: string;
@@ -3669,6 +3671,7 @@ export const CREATOR_STUDIO_STRINGS: Pick<
   | "noReferences"
   | "modelResults"
   | "pickWinner"
+  | "enlargeResult"
   | "winner"
   | "durationLabel"
   | "costLabel"
@@ -3678,6 +3681,7 @@ export const CREATOR_STUDIO_STRINGS: Pick<
   | "beforeAfterOf"
   | "usedVerbatim"
   | "insertFromLibrary"
+  | "promptReplaced"
   | "variables"
   | "insertVariable"
   | "variableUsed"
@@ -3747,6 +3751,7 @@ export const CREATOR_STUDIO_STRINGS: Pick<
   noReferences: "No references yet.",
   modelResults: "Results",
   pickWinner: "Pick winner",
+  enlargeResult: (model) => `View larger: ${model}`,
   winner: "Winner",
   durationLabel: "Time",
   costLabel: "Cost",
@@ -3756,6 +3761,7 @@ export const CREATOR_STUDIO_STRINGS: Pick<
   beforeAfterOf: (model) => `Before and after ${model}`,
   usedVerbatim: "Used word for word",
   insertFromLibrary: "Insert from library",
+  promptReplaced: (title) => `Prompt replaced with “${title}”. Undo brings the old text back.`,
   variables: "Variables",
   insertVariable: (name) => `Insert ${name}`,
   variableUsed: "used",
@@ -3968,6 +3974,11 @@ export interface UIStrings {
   overlaySize: string;
   overlayRotation: string;
   overlayOpacity: string;
+  overlaySquash: string;
+  overlayTilt: string;
+  overlayPerspective: (squash: string, degrees: string) => string;
+  maskPresetActive: (label: string) => string;
+  maskSnapKeys: string;
   overlayDegrees: (formatted: string) => string;
   overlayConfidence: (share: string) => string;
   overlayNeedsReview: string;
@@ -4034,6 +4045,11 @@ export const CREATOR_EDIT_STRINGS: Pick<
   | "overlaySize"
   | "overlayRotation"
   | "overlayOpacity"
+  | "overlaySquash"
+  | "overlayTilt"
+  | "overlayPerspective"
+  | "maskPresetActive"
+  | "maskSnapKeys"
   | "overlayDegrees"
   | "overlayConfidence"
   | "overlayNeedsReview"
@@ -4112,6 +4128,11 @@ export const CREATOR_EDIT_STRINGS: Pick<
   overlaySize: "Size",
   overlayRotation: "Rotation",
   overlayOpacity: "Opacity",
+  overlaySquash: "Squash",
+  overlayTilt: "Tilt",
+  overlayPerspective: (squash, deg) => `squashed to ${squash}, tilted ${deg}°`,
+  maskPresetActive: (label) => `Preset: ${label}.`,
+  maskSnapKeys: "Focus a handle and use the arrow keys to jump from preset to preset.",
   overlayDegrees: (f) => `${f}°`,
   overlayConfidence: (share) => `Confidence ${share}`,
   overlayNeedsReview: "Needs review",

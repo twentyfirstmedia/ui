@@ -441,6 +441,17 @@ Notiz (Auftrag aus HQ 11j, 29.11.2026): Alles optional und abwärtskompatibel. E
 
 Notiz: Der Wunsch kam aus einer App für KI-Personen und Social Content. Rollen und Stärke der Referenzen sind kompakte Auswahlen statt Segmente, weil drei Segmente auf eine Kachel von ~160px nicht passen. Variablen im PromptField sind Chips unter dem Feld; im Text bleiben sie `{name}`. Status der Posts laufen über die Badge-Töne des Kits (geplant = info, in Prüfung = signal). Der Kalender zieht mit Pointer-Events statt HTML5-Drag, damit Touch geht. Die Beispiele zeichnen ihre Bilder als SVG-Data-URLs und ein 3-KB-WebM, damit die Doku keine Anfragen macht.
 
+### Phase 48: Nacharbeiten an den Creator-Komponenten aus der App (0.20.0)
+- [x] `PostCard`: `showCaptionCount`; mit `onOpen`/`href` ist die ganze Karte klickbar (ein gestreckter Link oder Button, Checkbox und Aktionen darüber)
+- [x] `ReferenceBoard`: `groupLayout="columns"` stellt die Rollengruppen ab ca. 960px Boardbreite nebeneinander (Container Query)
+- [x] `OverlayEditor`: `squash` und `tilt` im Wert, `perspective` mit zwei Reglern, `showOpacity`, `previewOpacity`; `.tf-overlayed-art` als stabile Klasse dokumentiert
+- [x] `MaskEditor`: `outpaintPresets` ersetzen die eingebauten Formate, `snapToPresets` rastet ein und springt per Pfeiltasten, die Preset-`id` kommt in `onPaddingChange` und `onSubmit` mit; `maxPadding` wächst mit den Presets
+- [x] `ModelCompare`: `onOpen(resultId)` macht das Bild zur Schaltfläche „View larger: …“ (`enlargeResult`)
+- [x] `PromptField`: `libraryMode="replace"` ersetzt den ganzen Text über die Bearbeitung des Browsers, Strg/⌘+Z holt ihn zurück (`promptReplaced`)
+- [x] Tests, Beispiele auf den Doku-Seiten, Changesets
+
+Notiz: Alles abwärtskompatibel, ohne neue Props bleibt Verhalten und Markup gleich; einzige sichtbare Änderung: mit `onOpen`/`href` öffnet jetzt die ganze PostCard statt nur das Bild, wie gewünscht. Die Preset-`id` wird nur mitgegeben, wenn `outpaintPresets` oder `snapToPresets` gesetzt ist, damit bestehende Aufrufe exakt gleich bleiben. `squash` und `tilt` werden immer gezeichnet, sobald der Wert sie trägt; `perspective` steuert nur die Regler. Die Perspektive zeichnet `rotate(tilt) scaleY(squash) rotate(−tilt)`.
+
 ## Offen (Robin)
 - Nach dem ersten Release über Trusted Publishing (0.2.1): je Package „Publishing access“ auf „Require two-factor authentication and disallow tokens“, npm-Token löschen, Secret `NPM_TOKEN` löschen
 - Hosting: die Doku läuft auf `ui.twentyfirst.media`; später evtl. `twentyfirst.design`

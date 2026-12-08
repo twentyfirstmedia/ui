@@ -175,7 +175,97 @@ describe("ModelCompare", () => {
   });
 });
 
+describe("ModelCompare onOpen", () => {
+  it("makes the picture a button that opens the result, the slider handle stays", () => {
+    const open = vi.fn();
+    render(
+      <ModelCompare
+        onOpen={open}
+        results={[
+          { id: "a", model: "Alpha", src: "data:a" },
+          { id: "b", model: "Beta", src: "data:b", before: "data:b0" },
+          { id: "c", model: "Gamma", state: "generating" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View larger: Alpha" }));
+    expect(open).toHaveBeenCalledWith("a");
+    fireEvent.click(screen.getByRole("button", { name: "View larger: Beta" }));
+    expect(open).toHaveBeenLastCalledWith("b");
+    // the before/after handle is still there, not inside the button
+    const knob = screen.getByRole("slider");
+    expect(knob.closest("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "View larger: Gamma" })).toBeNull();
+  });
+
+  it("takes the German name from messages", () => {
+    render(
+      <UIProvider scope="subtree" messages={{ enlargeResult: (m) => `Größer ansehen: ${m}` }}>
+        <ModelCompare onOpen={() => {}} results={[{ id: "a", model: "Alpha", src: "data:a" }]} />
+      </UIProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Größer ansehen: Alpha" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /View larger/ })).toBeNull();
+  });
+
+  it("has no open button without onOpen", () => {
+    const { container } = render(
+      <ModelCompare results={[{ id: "a", model: "Alpha", src: "data:a" }]} />,
+    );
+    expect(container.querySelector(".tf-mcmp-open")).toBeNull();
+  });
+});
+
+describe("ReferenceBoard groupLayout", () => {
+  it("wraps the role sections for columns, and only then", () => {
+    const { container, rerender } = render(<ReferenceBoard items={REFS} groupByRole />);
+    expect(container.querySelector(".tf-refboard-groups")).toBeNull();
+    expect(container.querySelector(".tf-refboard.cols")).toBeNull();
+    rerender(<ReferenceBoard items={REFS} groupByRole groupLayout="columns" />);
+    const wrap = container.querySelector<HTMLElement>(".tf-refboard.cols > .tf-refboard-groups")!;
+    expect(wrap).toBeTruthy();
+    const groups = wrap.querySelectorAll(":scope > .tf-refboard-group");
+    expect(groups.length).toBeGreaterThan(1);
+    expect(wrap.style.getPropertyValue("--groups")).toBe(String(Math.min(4, groups.length)));
+    // without groupByRole the layout prop changes nothing
+    rerender(<ReferenceBoard items={REFS} groupLayout="columns" />);
+    expect(container.querySelector(".tf-refboard-groups")).toBeNull();
+  });
+});
+
 describe("PromptField", () => {
+  it("replaces the whole text with libraryMode=replace and says so", () => {
+    const change = vi.fn();
+    render(
+      <PromptField
+        defaultValue="old text"
+        onChange={change}
+        libraryMode="replace"
+        library={[{ id: "l", title: "Light", text: "soft light" }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Insert from library" }));
+    fireEvent.click(screen.getByRole("button", { name: /Light/ }));
+    expect(change).toHaveBeenLastCalledWith("soft light");
+    expect(
+      screen.getByText("Prompt replaced with “Light”. Undo brings the old text back."),
+    ).toBeTruthy();
+  });
+
+  it("replaces through onLibrary's callback too", () => {
+    const change = vi.fn();
+    render(
+      <PromptField
+        defaultValue="old"
+        onChange={change}
+        libraryMode="replace"
+        onLibrary={(put) => put("new prompt")}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Insert from library" }));
+    expect(change).toHaveBeenLastCalledWith("new prompt");
+  });
+
   it("inserts variables and library entries at the cursor, counts and warns", async () => {
     const change = vi.fn();
     render(

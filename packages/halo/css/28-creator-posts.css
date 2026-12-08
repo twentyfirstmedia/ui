@@ -15,6 +15,7 @@
 
 /* ── PostCard ── */
 .tf-postcard {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -49,19 +50,44 @@
   height: 100%;
   object-fit: cover;
 }
+/* the whole card opens the post: one link or button stretched over it */
 .tf-postcard-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: block;
-  width: 100%;
-  height: 100%;
   padding: 0;
   border: 0;
+  border-radius: inherit;
   background: none;
   color: inherit;
   cursor: pointer;
 }
 .tf-postcard-open:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+.tf-postcard.clickable {
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.tf-postcard.clickable:has(> .tf-postcard-open:hover) {
+  box-shadow: var(--shadow-lift);
+}
+.tf-postcard.clickable.selected:has(> .tf-postcard-open:hover) {
+  box-shadow:
+    0 0 0 2px var(--primary),
+    var(--shadow-lift);
+}
+/* what stays clickable above the stretched link */
+.tf-postcard.clickable .tf-postcard-select,
+.tf-postcard.clickable .tf-postcard-actions,
+.tf-postcard.clickable .tf-postcard-body a,
+.tf-postcard.clickable .tf-postcard-body button {
+  position: relative;
+  z-index: 2;
+}
+.tf-postcard.clickable .tf-postcard-select {
+  position: absolute;
 }
 .tf-postcard-format {
   position: absolute;

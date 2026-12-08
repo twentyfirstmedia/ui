@@ -160,7 +160,26 @@
   gap: 16px;
   min-width: 0;
 }
+/* groupLayout="columns": role sections side by side once the board is ~960px wide */
+.tf-refboard.cols {
+  container-type: inline-size;
+}
+.tf-refboard-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+@container (min-width: 960px) {
+  .tf-refboard-groups {
+    display: grid;
+    grid-template-columns: repeat(var(--groups, 3), minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+}
 .tf-refboard-group {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -396,6 +415,28 @@
   box-shadow:
     0 0 0 2px var(--ok),
     0 0 0 var(--line-width) var(--line);
+}
+/* onOpen: the picture (or the before/after area outside its handle) opens the result */
+.tf-mcmp-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: zoom-in;
+}
+.tf-mcmp-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tf-mcmp-media.openable .tf-ba-line {
+  z-index: 3;
+}
+.tf-mcmp-media.openable .tf-mcmp-badge {
+  z-index: 3;
+  pointer-events: none;
 }
 .tf-mcmp-media {
   position: relative;
