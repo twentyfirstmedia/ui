@@ -106,6 +106,15 @@ export function maskRegion(
   };
 }
 
+const BUILT_IN_PRESETS: OutpaintPreset[] = [
+  "zoom-1.5",
+  "zoom-2",
+  "square",
+  "portrait",
+  "story",
+  "landscape",
+];
+
 /** Padding that gives the image a new frame (in image pixels; never crops). */
 export function outpaintPreset(
   preset: OutpaintPreset,
@@ -153,6 +162,74 @@ export function clampPadding(
     left: Math.round(clamp(p.left, 0, width * max)),
     right: Math.round(clamp(p.right, 0, width * max)),
   };
+}
+
+/** A frame preset's padding in image pixels (each side a share of that side of the image). */
+export function framePadding(
+  frame: OutpaintPadding,
+  width: number,
+  height: number,
+): OutpaintPadding {
+  return {
+    top: Math.round(frame.top * height),
+    bottom: Math.round(frame.bottom * height),
+    left: Math.round(frame.left * width),
+    right: Math.round(frame.right * width),
+  };
+}
+
+const NO_PADDING: OutpaintPadding = { top: 0, right: 0, bottom: 0, left: 0 };
+const SIDES = ["top", "right", "bottom", "left"] as const;
+const samePadding = (a: OutpaintPadding, b: OutpaintPadding) => SIDES.every((k) => a[k] === b[k]);
+/** Distance between two frames, each side as a share of the image's side. */
+const frameDistance = (a: OutpaintPadding, b: OutpaintPadding, width: number, height: number) =>
+  Math.abs(a.top - b.top) / height +
+  Math.abs(a.bottom - b.bottom) / height +
+  Math.abs(a.left - b.left) / width +
+  Math.abs(a.right - b.right) / width;
+
+/** The preset frame (or no extension) closest to `pad`; frames are in image pixels. */
+export function nearestFrame(
+  pad: OutpaintPadding,
+  frames: OutpaintPadding[],
+  width: number,
+  height: number,
+): OutpaintPadding {
+  let best = NO_PADDING;
+  let d = frameDistance(pad, NO_PADDING, width, height);
+  for (const f of frames) {
+    const fd = frameDistance(pad, f, width, height);
+    if (fd < d) {
+      best = f;
+      d = fd;
+    }
+  }
+  return best;
+}
+
+/**
+ * The next preset frame when one side grows (`dir` 1) or shrinks (−1): the nearest step on that
+ * side, then the frame closest to the current one. Shrinking can end at no extension; null when
+ * there is no further step.
+ */
+export function stepFrame(
+  pad: OutpaintPadding,
+  frames: OutpaintPadding[],
+  side: keyof OutpaintPadding,
+  dir: 1 | -1,
+  width: number,
+  height: number,
+): OutpaintPadding | null {
+  const all = dir < 0 ? [NO_PADDING, ...frames] : frames;
+  const ahead = all.filter((f) => (dir > 0 ? f[side] > pad[side] : f[side] < pad[side]));
+  if (!ahead.length) return null;
+  const target =
+    dir > 0 ? Math.min(...ahead.map((f) => f[side])) : Math.max(...ahead.map((f) => f[side]));
+  return ahead
+    .filter((f) => f[side] === target)
+    .reduce((a, b) =>
+      frameDistance(pad, b, width, height) < frameDistance(pad, a, width, height) ? b : a,
+    );
 }
 
 /** Draws the strokes onto a 2D context; `paint` and `clear` are the fill for brush and eraser. */
@@ -236,10 +313,34 @@ export function MaskEditor(p: MaskEditorProps) {
   const [natural, setNatural] = React.useState<{ w: number; h: number } | null>(
     p.width && p.height ? { w: p.width, h: p.height } : null,
   );
+  // frame presets: the built-in ones, or the app's own (`outpaintPresets`), in image pixels
+  const custom = p.outpaintPresets;
+  const maxPad = custom
+    ? Math.max(p.maxPadding ?? 1, ...custom.flatMap((c) => SIDES.map((k) => c.frame[k])))
+    : (p.maxPadding ?? 1);
+  const presetChips: { id: string; label: string }[] = custom
+    ? custom.map((c) => ({ id: c.id, label: c.label }))
+    : (p.presets ?? BUILT_IN_PRESETS).map((pr) => ({ id: pr, label: t.maskPresets[pr] ?? pr }));
+  const presetPads = (w: number, h: number): Record<string, OutpaintPadding> =>
+    Object.fromEntries(
+      custom
+        ? custom.map((c) => [c.id, clampPadding(framePadding(c.frame, w, h), w, h, maxPad)])
+        : (p.presets ?? BUILT_IN_PRESETS).map((pr) => [
+            pr,
+            clampPadding(outpaintPreset(pr, w, h), w, h, maxPad),
+          ]),
+    );
+  const presetOf = (v: OutpaintPadding, w: number, h: number) => {
+    const pads = presetPads(w, h);
+    return presetChips.find((c) => pads[c.id] && samePadding(pads[c.id]!, v))?.id;
+  };
   const [padding, setPadding] = useControlled<OutpaintPadding>(
     p.padding,
     p.defaultPadding ?? { top: 0, right: 0, bottom: 0, left: 0 },
-    p.onPaddingChange,
+    // the preset id comes along only when presets are the app's own or snap
+    p.onPaddingChange && (custom || p.snapToPresets)
+      ? (v) => p.onPaddingChange!(v, natural ? presetOf(v, natural.w, natural.h) : undefined)
+      : p.onPaddingChange,
   );
   const [hist, setHist] = React.useState<MaskHistory>(() => ({
     past: [],
@@ -392,11 +493,13 @@ export function MaskEditor(p: MaskEditorProps) {
     e.preventDefault();
   };
 
-  const pad = natural ? clampPadding(padding, natural.w, natural.h, p.maxPadding ?? 1) : padding;
+  const pad = natural ? clampPadding(padding, natural.w, natural.h, maxPad) : padding;
   const padded = natural
     ? { w: natural.w + pad.left + pad.right, h: natural.h + pad.top + pad.bottom }
     : null;
   const hasPadding = pad.top + pad.right + pad.bottom + pad.left > 0;
+  const snap = !!p.snapToPresets;
+  const activePreset = natural ? presetOf(pad, natural.w, natural.h) : undefined;
   const ready =
     !!prompt.trim() && (mode === "inpaint" ? strokes.length > 0 : hasPadding) && !pending;
 
@@ -409,6 +512,7 @@ export function MaskEditor(p: MaskEditorProps) {
       strokes: mode === "inpaint" ? strokes : undefined,
       padding: mode === "outpaint" ? pad : undefined,
       size: padded ? { width: padded.w, height: padded.h } : undefined,
+      ...(mode === "outpaint" && activePreset && (custom || snap) ? { preset: activePreset } : {}),
     });
     if (r && typeof (r as Promise<unknown>).then === "function") {
       setBusy(true);
@@ -423,9 +527,7 @@ export function MaskEditor(p: MaskEditorProps) {
   /* outpaint: drag a side, or move it with the arrow keys while its handle has focus */
   const side = (s: keyof OutpaintPadding, delta: number) => {
     if (!natural) return;
-    setPadding(
-      clampPadding({ ...pad, [s]: pad[s] + delta }, natural.w, natural.h, p.maxPadding ?? 1),
-    );
+    setPadding(clampPadding({ ...pad, [s]: pad[s] + delta }, natural.w, natural.h, maxPad));
   };
   const frameRef = React.useRef<HTMLDivElement | null>(null);
   const dragSide = React.useRef<{
@@ -456,6 +558,19 @@ export function MaskEditor(p: MaskEditorProps) {
           const g = grow[e.key]?.[s];
           if (!g) return;
           e.preventDefault();
+          if (snap && natural) {
+            const pads = presetPads(natural.w, natural.h);
+            const next = stepFrame(
+              pad,
+              Object.values(pads),
+              s,
+              g > 0 ? 1 : -1,
+              natural.w,
+              natural.h,
+            );
+            if (next) setPadding(next);
+            return;
+          }
           side(s, g * step);
         }}
         onPointerDown={(e) => {
@@ -471,15 +586,23 @@ export function MaskEditor(p: MaskEditorProps) {
           const dy = (e.clientY - d.y) * scale;
           const delta = d.s === "top" ? -dy : d.s === "bottom" ? dy : d.s === "left" ? -dx : dx;
           setPadding(
-            clampPadding(
-              { ...pad, [d.s]: d.start + delta * 2 },
-              natural!.w,
-              natural!.h,
-              p.maxPadding ?? 1,
-            ),
+            clampPadding({ ...pad, [d.s]: d.start + delta * 2 }, natural!.w, natural!.h, maxPad),
           );
         }}
-        onPointerUp={() => (dragSide.current = null)}
+        onPointerUp={() => {
+          const dragged = dragSide.current;
+          dragSide.current = null;
+          // snapping: a dragged side settles on the nearest preset (or on no extension)
+          if (snap && dragged && natural) {
+            const next = nearestFrame(
+              pad,
+              Object.values(presetPads(natural.w, natural.h)),
+              natural.w,
+              natural.h,
+            );
+            if (!samePadding(next, pad)) setPadding(next);
+          }
+        }}
         onPointerCancel={() => (dragSide.current = null)}
       >
         <span className="tf-mask-handle-grip" aria-hidden />
@@ -487,10 +610,15 @@ export function MaskEditor(p: MaskEditorProps) {
     );
   };
 
+  const presetNote =
+    (custom || snap) && activePreset
+      ? " " +
+        t.maskPresetActive(presetChips.find((c) => c.id === activePreset)?.label ?? activePreset)
+      : "";
   const status =
     mode === "outpaint"
       ? natural && hasPadding
-        ? t.maskNewSize(formatNumber(padded!.w), formatNumber(padded!.h))
+        ? t.maskNewSize(formatNumber(padded!.w), formatNumber(padded!.h)) + presetNote
         : t.maskNoPadding
       : !strokes.length
         ? t.maskEmpty
@@ -688,35 +816,19 @@ export function MaskEditor(p: MaskEditorProps) {
       ) : (
         <div className="tf-mask-tools" role="group" aria-label={t.maskFramePresets}>
           <div className="tf-mask-regions">
-            {(
-              p.presets ??
-              ([
-                "zoom-1.5",
-                "zoom-2",
-                "square",
-                "portrait",
-                "story",
-                "landscape",
-              ] as OutpaintPreset[])
-            ).map((pr) => (
+            {presetChips.map((pr) => (
               <button
-                key={pr}
+                key={pr.id}
                 type="button"
                 className="tf-chip"
                 disabled={!natural || pending}
-                onClick={() =>
-                  natural &&
-                  setPadding(
-                    clampPadding(
-                      outpaintPreset(pr, natural.w, natural.h),
-                      natural.w,
-                      natural.h,
-                      p.maxPadding ?? 1,
-                    ),
-                  )
-                }
+                aria-pressed={custom || snap ? activePreset === pr.id : undefined}
+                onClick={() => {
+                  const pads = natural && presetPads(natural.w, natural.h);
+                  if (pads && pads[pr.id]) setPadding(pads[pr.id]!);
+                }}
               >
-                {t.maskPresets[pr] ?? pr}
+                {pr.label}
               </button>
             ))}
             <button
@@ -743,7 +855,9 @@ export function MaskEditor(p: MaskEditorProps) {
         disabled={pending}
         onChange={(e) => setPrompt(e.target.value)}
       />
-      <p className="tf-mask-keys">{mode === "inpaint" ? t.maskKeys : t.maskOutpaintKeys}</p>
+      <p className="tf-mask-keys">
+        {mode === "inpaint" ? t.maskKeys : snap ? t.maskSnapKeys : t.maskOutpaintKeys}
+      </p>
 
       {(p.onSubmit || p.onCancel || p.actions) && (
         <div className="tf-mask-actions">
@@ -768,17 +882,35 @@ export function MaskEditor(p: MaskEditorProps) {
 
 const DEFAULT_OVERLAY: OverlayTransform = { x: 0.5, y: 0.5, scale: 0.25, rotation: 0, opacity: 1 };
 
-/** Keeps a transform inside its limits: centre on the image, 2–200 % wide, −180…180°. */
+/**
+ * Keeps a transform inside its limits: centre on the image, 2–200 % wide, −180…180°; and, when
+ * given, `squash` 0.1–1 and `tilt` −90…90°.
+ */
 export function clampOverlay(v: OverlayTransform): OverlayTransform {
   let rot = ((((v.rotation + 180) % 360) + 360) % 360) - 180;
   if (rot === -180) rot = 180;
-  return {
+  const out: OverlayTransform = {
     x: clamp(v.x, 0, 1),
     y: clamp(v.y, 0, 1),
     scale: clamp(v.scale, 0.02, 2),
     rotation: Math.round(rot * 10) / 10,
     opacity: clamp(v.opacity, 0, 1),
   };
+  if (v.squash != null) out.squash = Math.round(clamp(v.squash, 0.1, 1) * 1000) / 1000;
+  if (v.tilt != null) out.tilt = Math.round(clamp(v.tilt, -90, 90) * 10) / 10;
+  return out;
+}
+
+/**
+ * The CSS transform that draws `squash` and `tilt` on the overlay (empty when flat):
+ * `rotate(tilt) scaleY(squash) rotate(−tilt)` shortens the overlay along the axis turned `tilt`
+ * degrees from its vertical, so a round dial becomes the ellipse of a face turned away.
+ */
+export function overlayPerspective(v: Pick<OverlayTransform, "squash" | "tilt">): string {
+  const squash = v.squash ?? 1;
+  const tilt = v.tilt ?? 0;
+  if (squash === 1) return "";
+  return tilt ? `rotate(${tilt}deg) scaleY(${squash}) rotate(${-tilt}deg)` : `scaleY(${squash})`;
 }
 
 /** The transform after a key on the overlay (arrows move, + − scale, [ ] rotate; Shift: more). */
@@ -884,12 +1016,23 @@ export function OverlayEditor(p: OverlayEditorProps) {
   };
   const end = () => (drag.current = null);
 
-  const describe = t.overlayPosition(
-    formatPercent(Math.round(value.x * 100)),
-    formatPercent(Math.round(value.y * 100)),
-    formatPercent(Math.round(value.scale * 100)),
-    formatNumber(Math.round(value.rotation)),
-  );
+  const describe =
+    t.overlayPosition(
+      formatPercent(Math.round(value.x * 100)),
+      formatPercent(Math.round(value.y * 100)),
+      formatPercent(Math.round(value.scale * 100)),
+      formatNumber(Math.round(value.rotation)),
+    ) +
+    (p.perspective
+      ? ", " +
+        t.overlayPerspective(
+          formatPercent(Math.round((value.squash ?? 1) * 100)),
+          formatNumber(Math.round(value.tilt ?? 0)),
+        )
+      : "");
+  const showOpacity = p.showOpacity ?? true;
+  const artOpacity = showOpacity ? value.opacity : clamp(p.previewOpacity ?? 1, 0, 1);
+  const perspectiveTransform = overlayPerspective(value);
 
   const apply = async () => {
     if (!p.onApply) return;
@@ -969,7 +1112,11 @@ export function OverlayEditor(p: OverlayEditorProps) {
               src={p.overlay}
               alt=""
               draggable={false}
-              style={{ opacity: value.opacity }}
+              style={
+                perspectiveTransform
+                  ? { opacity: artOpacity, transform: perspectiveTransform }
+                  : { opacity: artOpacity }
+              }
               onLoad={(e) => {
                 const el = e.currentTarget;
                 if (el.naturalWidth && el.naturalHeight)
@@ -1005,15 +1152,39 @@ export function OverlayEditor(p: OverlayEditorProps) {
           format={(n) => t.overlayDegrees(formatNumber(n))}
           marks={false}
         />
-        <Slider
-          label={t.overlayOpacity}
-          min={0}
-          max={100}
-          value={Math.round(value.opacity * 100)}
-          onChange={(n) => set({ opacity: n / 100 })}
-          format={(n) => formatPercent(n)}
-          marks={false}
-        />
+        {showOpacity && (
+          <Slider
+            label={t.overlayOpacity}
+            min={0}
+            max={100}
+            value={Math.round(value.opacity * 100)}
+            onChange={(n) => set({ opacity: n / 100 })}
+            format={(n) => formatPercent(n)}
+            marks={false}
+          />
+        )}
+        {p.perspective && (
+          <>
+            <Slider
+              label={t.overlaySquash}
+              min={10}
+              max={100}
+              value={Math.round((value.squash ?? 1) * 100)}
+              onChange={(n) => set({ squash: n / 100 })}
+              format={(n) => formatPercent(n)}
+              marks={false}
+            />
+            <Slider
+              label={t.overlayTilt}
+              min={-90}
+              max={90}
+              value={Math.round(value.tilt ?? 0)}
+              onChange={(n) => set({ tilt: n })}
+              format={(n) => t.overlayDegrees(formatNumber(n))}
+              marks={false}
+            />
+          </>
+        )}
       </div>
       <div className="tf-mask-actions">
         {p.actions}

@@ -2523,14 +2523,14 @@
     "name": "MaskEditor",
     "group": "Creator",
     "width": 1100,
-    "height": 980,
+    "height": 1500,
     "components": ["MaskEditor", "Panel"]
   },
   {
     "name": "OverlayEditor",
     "group": "Creator",
     "width": 760,
-    "height": 900,
+    "height": 1700,
     "components": ["OverlayEditor", "Panel"]
   },
   {
