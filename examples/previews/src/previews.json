@@ -2457,7 +2457,7 @@
     "name": "ReferenceBoard",
     "group": "Creator",
     "width": 1000,
-    "height": 1200,
+    "height": 1400,
     "components": ["ReferenceBoard", "ReferenceTile"]
   },
   {
@@ -2478,7 +2478,7 @@
     "name": "PostCard",
     "group": "Creator",
     "width": 1000,
-    "height": 640,
+    "height": 1200,
     "components": ["PostCard", "Button", "IconButton"]
   },
   {

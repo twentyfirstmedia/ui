@@ -70,6 +70,48 @@ describe("PostCard", () => {
     expect(change).toHaveBeenCalledWith(true);
   });
 
+  it("hides the caption counter with showCaptionCount={false}", () => {
+    const { container, rerender } = render(<PostCard post={POST} />);
+    expect(container.querySelector(".tf-postcard-count")).toBeTruthy();
+    rerender(<PostCard post={POST} showCaptionCount={false} />);
+    expect(container.querySelector(".tf-postcard-count")).toBeNull();
+  });
+
+  it("opens from anywhere on the card with one stretched button, actions stay apart", () => {
+    const open = vi.fn();
+    const edit = vi.fn();
+    const { container } = render(
+      <PostCard
+        post={POST}
+        onOpen={open}
+        selectable
+        actions={
+          <button type="button" onClick={edit}>
+            Edit
+          </button>
+        }
+      />,
+    );
+    const card = container.querySelector(".tf-postcard")!;
+    expect(card.classList.contains("clickable")).toBe(true);
+    const opener = screen.getByRole("button", { name: "Reel, Scheduled" });
+    // the opener is a direct child of the card, not wrapped around the media or other buttons
+    expect(opener.parentElement).toBe(card);
+    expect(opener.children).toHaveLength(0);
+    expect(card.querySelectorAll("button button")).toHaveLength(0);
+    fireEvent.click(opener);
+    expect(open).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(edit).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("is not clickable without onOpen or href", () => {
+    const { container } = render(<PostCard post={POST} />);
+    expect(container.querySelector(".tf-postcard-open")).toBeNull();
+    expect(container.querySelector(".tf-postcard.clickable")).toBeNull();
+  });
+
   it("shows why publishing failed", () => {
     render(<PostCard post={{ ...POST, status: "failed", error: "Token expired" }} />);
     expect(screen.getByRole("alert").textContent).toBe("Token expired");

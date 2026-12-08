@@ -669,24 +669,36 @@ export function ReferenceBoard(p: ReferenceBoardProps) {
     );
   };
 
+  const columns = !!p.groupByRole && p.groupLayout === "columns";
+  const groups = groupKeys.map((g) =>
+    g == null ? (
+      <React.Fragment key="all">{list(null)}</React.Fragment>
+    ) : (
+      <div key={g} className="tf-refboard-group" role="group" aria-labelledby={`${uid}-${g}`}>
+        <h4 className="tf-refboard-head" id={`${uid}-${g}`}>
+          {roleLabel(g)}
+          <span>{formatNumber(shown.filter((x) => x.role === g).length)}</span>
+        </h4>
+        {list(g)}
+      </div>
+    ),
+  );
+
   return (
     <section
-      className={cx("tf-refboard", p.surface && "tf-" + p.surface, p.className)}
+      className={cx("tf-refboard", columns && "cols", p.surface && "tf-" + p.surface, p.className)}
       style={p.style}
       aria-label={p.label || t.references}
     >
-      {groupKeys.map((g) =>
-        g == null ? (
-          <React.Fragment key="all">{list(null)}</React.Fragment>
-        ) : (
-          <div key={g} className="tf-refboard-group" role="group" aria-labelledby={`${uid}-${g}`}>
-            <h4 className="tf-refboard-head" id={`${uid}-${g}`}>
-              {roleLabel(g)}
-              <span>{formatNumber(shown.filter((x) => x.role === g).length)}</span>
-            </h4>
-            {list(g)}
-          </div>
-        ),
+      {columns ? (
+        <div
+          className="tf-refboard-groups"
+          style={{ "--groups": Math.min(4, groupKeys.length) } as React.CSSProperties}
+        >
+          {groups}
+        </div>
+      ) : (
+        groups
       )}
       {items.length === 0 && !p.onUpload && <p className="tf-refboard-empty">{t.noReferences}</p>}
       <span id={uid + "-how"} className="tf-sr-only">
@@ -732,10 +744,11 @@ export function ModelCompare(p: ModelCompareProps) {
         {results.map((r) => {
           const st: CreatorJobState = r.state ?? (r.src ? "ready" : "queued");
           const won = winner === r.id;
+          const openable = !!p.onOpen && st === "ready" && !!r.src;
           return (
             <li key={r.id} className={cx("tf-mcmp-cell", won && "winner", st)}>
               <div
-                className="tf-mcmp-media"
+                className={cx("tf-mcmp-media", openable && "openable")}
                 style={
                   p.ratio ? ({ aspectRatio: String(p.ratio) } as React.CSSProperties) : undefined
                 }
@@ -753,6 +766,15 @@ export function ModelCompare(p: ModelCompareProps) {
                   )
                 ) : (
                   <Pending state={st} error={r.error} />
+                )}
+                {openable && (
+                  // over the picture (and the before/after area); the slider's handle stays above it
+                  <button
+                    type="button"
+                    className="tf-mcmp-open"
+                    aria-label={t.enlargeResult(r.model)}
+                    onClick={() => p.onOpen?.(r.id)}
+                  />
                 )}
                 {won && (
                   <span className="tf-mcmp-badge">
@@ -844,6 +866,26 @@ export function PromptField(p: PromptFieldProps) {
       el.setSelectionRange(at, at);
     });
   };
+  // "replace": the whole text, through the browser's editing so its undo history keeps the old text
+  const [said, setSaid] = React.useState("");
+  const replace = (text: string, title?: string) => {
+    const el = ref.current;
+    let done = false;
+    if (el && typeof document.execCommand === "function") {
+      el.focus();
+      el.select();
+      try {
+        done = document.execCommand("insertText", false, text);
+      } catch {
+        done = false;
+      }
+    }
+    // no editing command (old browsers, tests): set the value directly
+    if (!done || (el && el.value !== text)) setValue(text);
+    if (title) setSaid(t.promptReplaced(title));
+  };
+  const put = (text: string, title?: string) =>
+    p.libraryMode === "replace" ? replace(text, title) : insert(text);
   const count = formatNumber(value.length);
   const library = p.library;
   return (
@@ -907,9 +949,9 @@ export function PromptField(p: PromptFieldProps) {
                           <button
                             type="button"
                             onClick={() => {
-                              insert(entry.text);
-                              p.onInsert?.(entry);
                               close();
+                              put(entry.text, entry.title);
+                              p.onInsert?.(entry);
                             }}
                           >
                             <b>{entry.title}</b>
@@ -925,7 +967,7 @@ export function PromptField(p: PromptFieldProps) {
                   type="button"
                   className="tf-promptf-lib"
                   disabled={p.disabled}
-                  onClick={() => p.onLibrary?.(insert)}
+                  onClick={() => p.onLibrary?.((text) => put(text))}
                 >
                   <Icon name="book" size={14} />
                   {t.insertFromLibrary}
@@ -944,6 +986,11 @@ export function PromptField(p: PromptFieldProps) {
           </div>
         </div>
       </FormField>
+      {p.libraryMode === "replace" && (
+        <span className="tf-sr-only" aria-live="polite">
+          {said}
+        </span>
+      )}
       {p.variables && p.variables.length > 0 && (
         <div className="tf-promptf-vars" role="group" aria-label={t.variables}>
           <span className="tf-promptf-varlabel" aria-hidden>

@@ -55,6 +55,15 @@ export default function Preview() {
         onChange={setGrouped}
         onUpload={() => {}}
       />
+      <ReferenceBoard
+        label="References in columns"
+        groupByRole
+        groupLayout="columns"
+        roles={["face", "outfit", "pose"]}
+        items={grouped}
+        onChange={setGrouped}
+        onUpload={() => {}}
+      />
       <div style={{ maxWidth: 220 }}>
         <ReferenceTile item={tile} onChange={setTile} />
       </div>

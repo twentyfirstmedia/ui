@@ -6,3 +6,4 @@ Reference images for a generation, each with a **role** (face, body, hair, outfi
 - `onUpload(files, role)` shows an upload tile (click or drop); upload the files yourself and add items with `state: "uploading"` and `progress`.
 - `groupByRole` shows a section per role, each with its own upload tile; tiles then move within their role.
 - `ReferenceTile` is one tile on its own, for your own layouts.
+- `groupLayout="columns"` (with `groupByRole`) puts the role sections side by side in equal, top-aligned columns once the board is about 960px wide; it measures the board (a container query), not the window, and stacks them below that. Upload tiles and sorting work in every column.

@@ -6385,6 +6385,12 @@ export interface ReferenceBoardProps extends BaseProps {
   roleLabels?: Record<string, string>;
   /** One section per role, each with its own upload tile. */
   groupByRole?: boolean;
+  /**
+   * With `groupByRole`: `"stack"` (default) puts the role sections under each other; `"columns"`
+   * puts them side by side in equal columns (top-aligned, at most four) once the board is about
+   * 960px wide (a container query on the board, not the window), and stacks them below that.
+   */
+  groupLayout?: "stack" | "columns";
   /** Shows the upload tile; the app uploads and adds the items (with `state: "uploading"`). */
   onUpload?: (files: File[], role?: ReferenceRole) => void;
   /** Default "image/*". */
@@ -6426,6 +6432,12 @@ export interface ModelCompareProps extends BaseProps {
   winner?: string | null;
   defaultWinner?: string | null;
   onWinnerChange?: (id: string | null) => void;
+  /**
+   * Opens a result larger (your full-screen view). The picture becomes a button ("View larger:
+   * <model>"); with `before`, the before/after area outside the handle does, and the handle keeps
+   * dragging.
+   */
+  onOpen?: (resultId: string) => void;
   /** Default currency of the costs. */
   currency?: string;
   /** Most columns on wide screens (default as many as fit). */
@@ -6474,6 +6486,12 @@ export interface PromptFieldProps extends BaseProps {
   onInsert?: (entry: PromptLibraryEntry) => void;
   /** "Insert from library" opens your own picker; call `insert(text)` with the choice. */
   onLibrary?: (insert: (text: string) => void) => void;
+  /**
+   * What a library entry does (`library` and the `insert` callback of `onLibrary`): `"insert"`
+   * (default) puts it at the cursor, `"replace"` replaces the whole text. Replacing goes through
+   * the browser's editing, so Ctrl/⌘+Z brings the old text back.
+   */
+  libraryMode?: "insert" | "replace";
   /** The hint "Used word for word" (default true). */
   verbatim?: boolean;
 }
@@ -6507,10 +6525,21 @@ export interface PostCardProps extends BaseProps {
   post: CreatorPost;
   /** Most characters the channel allows in a caption (default 2200); more turns the counter red. */
   maxCaption?: number;
-  /** The post's page: the media becomes a link (with `linkAs` or `UIProvider linkAs`). */
+  /**
+   * Shows the caption counter ("33/2,200"; default true). Turn it off in overview grids, where
+   * it is noise; keep it in editors.
+   */
+  showCaptionCount?: boolean;
+  /**
+   * The post's page: the whole card becomes a link (with `linkAs` or `UIProvider linkAs`), as one
+   * link stretched over the card; the checkbox, links and `actions` stay clickable above it.
+   */
   href?: string;
   linkAs?: ElementType;
-  /** Opens the post (a drawer with `PostPreview`, an editor) when the media is clicked. */
+  /**
+   * Opens the post (a drawer with `PostPreview`, an editor) on a click anywhere on the card: one
+   * button stretched over it; the checkbox, links and `actions` stay clickable above it.
+   */
   onOpen?: () => void;
   /** Shows a checkbox on the media for bulk actions. */
   selectable?: boolean;
