@@ -378,6 +378,10 @@ export {
   renderMask,
   clampOverlay,
   overlayKey,
+  overlayPerspective,
+  framePadding,
+  nearestFrame,
+  stepFrame,
   type MaskHistory,
   type MaskHistoryAction,
 } from "./creator-edit.js";

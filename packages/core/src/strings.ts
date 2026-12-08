@@ -3968,6 +3968,11 @@ export interface UIStrings {
   overlaySize: string;
   overlayRotation: string;
   overlayOpacity: string;
+  overlaySquash: string;
+  overlayTilt: string;
+  overlayPerspective: (squash: string, degrees: string) => string;
+  maskPresetActive: (label: string) => string;
+  maskSnapKeys: string;
   overlayDegrees: (formatted: string) => string;
   overlayConfidence: (share: string) => string;
   overlayNeedsReview: string;
@@ -4034,6 +4039,11 @@ export const CREATOR_EDIT_STRINGS: Pick<
   | "overlaySize"
   | "overlayRotation"
   | "overlayOpacity"
+  | "overlaySquash"
+  | "overlayTilt"
+  | "overlayPerspective"
+  | "maskPresetActive"
+  | "maskSnapKeys"
   | "overlayDegrees"
   | "overlayConfidence"
   | "overlayNeedsReview"
@@ -4112,6 +4122,11 @@ export const CREATOR_EDIT_STRINGS: Pick<
   overlaySize: "Size",
   overlayRotation: "Rotation",
   overlayOpacity: "Opacity",
+  overlaySquash: "Squash",
+  overlayTilt: "Tilt",
+  overlayPerspective: (squash, deg) => `squashed to ${squash}, tilted ${deg}°`,
+  maskPresetActive: (label) => `Preset: ${label}.`,
+  maskSnapKeys: "Focus a handle and use the arrow keys to jump from preset to preset.",
   overlayDegrees: (f) => `${f}°`,
   overlayConfidence: (share) => `Confidence ${share}`,
   overlayNeedsReview: "Needs review",
