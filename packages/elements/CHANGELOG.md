@@ -1,5 +1,32 @@
 # @twentyfirstmedia/elements
 
+## 0.19.0
+
+### Minor Changes
+
+- [#85](https://github.com/twentyfirstmedia/ui/pull/85) [`313d19f`](https://github.com/twentyfirstmedia/ui/commit/313d19f97eb7d5b48057021787ea110312e79a90) Thanks [@robintrepte](https://github.com/robintrepte)! - Creator: editing tools for apps that make images with AI.
+  
+  - `MaskEditor`: paint the part of an image to change with a brush, an eraser or a rectangle (B, E, R; `[` `]` size; undo, redo, clear), or pick a quick area without a pointer; or switch to outpaint and extend the frame by dragging a handle per side, by the arrow keys or with presets (1:1, 4:5, 9:16, 16:9, zoom out). `onSubmit` gets the prompt and the mask as a PNG data URL at the image's size (white = change) or the padding per side; a `ref` exports the mask (`toDataURL`, `toBlob`). Pure helpers `maskHistory`, `maskRegion`, `outpaintPreset`, `clampPadding`, `renderMask`.
+  - `OverlayEditor`: place a logo or a product face on an image: move, scale and turn it by pointer or keyboard, set its opacity, see the detector's confidence and a "Needs review" state below a threshold. Helpers `clampOverlay`, `overlayKey`.
+  - `JobTray`: the background jobs as a collapsible panel (progress or an indeterminate bar, step, estimated cost, cancel, retry, clear finished) or as a pill with a count for the top bar that opens the list (a sheet on phones); finished and failed jobs are announced to screen readers.
+
+- [#85](https://github.com/twentyfirstmedia/ui/pull/85) [`313d19f`](https://github.com/twentyfirstmedia/ui/commit/313d19f97eb7d5b48057021787ea110312e79a90) Thanks [@robintrepte](https://github.com/robintrepte)! - Creator: posts and planning for apps that make social content.
+  
+  - `PostCard`: a post in its format (feed 4:5, square 1:1, story and reel 9:16) with status (draft, in review, scheduled, publishing, live, failed), channel, caption with a character counter (`maxCaption`), scheduled or published time, an ad disclosure, selection for bulk actions and a link or `onOpen`.
+  - `PostPreview`: the post in a phone frame as the channel shows it (stories and reels full height, the caption behind "more") or the profile's three-column grid with the post marked.
+  - `ContentCalendar`: a month of thumbnails with a status dot per post, "+n" for full days and "+" on empty ones; drag (or Space, arrows, Enter) to reschedule with the time of day kept; an agenda on phones; the week starts per locale.
+  - `ReelPlayer`: a 9:16 video tile with AssetCard's states, play/pause, seek, time and mute; muted autoplay only, never with reduced motion.
+  - `captionLength` (counts what a person sees as one character) and `weekStartOf(locale)`.
+
+- [#85](https://github.com/twentyfirstmedia/ui/pull/85) [`313d19f`](https://github.com/twentyfirstmedia/ui/commit/313d19f97eb7d5b48057021787ea110312e79a90) Thanks [@robintrepte](https://github.com/robintrepte)! - Creator components for apps that make AI people and their content:
+  
+  - `CharacterSheet`: the views of a person (front, three-quarter, side, back or any panels) per version, with the version stepper, "Make current", "Regenerate" with the modes keep, evolve and fresh, the states queued, generating, ready and failed per sheet and per view, and two versions side by side.
+  - `ReferenceBoard` and `ReferenceTile`: reference images with a role (face, body, hair, outfit, pose, location, lighting, style or your own), a strength (loose, normal, exact) and an on/off switch; sorted by dragging or with the keyboard (announced to screen readers), an upload tile, optional sections per role.
+  - `ModelCompare`: two to eight results of the same prompt with model, time, cost and size, "Pick winner" and an optional before/after slider per result (uses `BeforeAfter`).
+  - `PromptField`: a prompt used word for word, with an "Avoid" chip list (uses `TagInput`), variables inserted at the cursor, a character counter and "Insert from library".
+
+- [#85](https://github.com/twentyfirstmedia/ui/pull/85) [`313d19f`](https://github.com/twentyfirstmedia/ui/commit/313d19f97eb7d5b48057021787ea110312e79a90) Thanks [@robintrepte](https://github.com/robintrepte)! - New library icons for creator apps: `characterSheet`, `reference`, `maskBrush`, `outpaint`, `reel`, `story` and `wardrobe` (register them with `registerIcons` from `@twentyfirstmedia/ui-core/icons`). The docs show every exported component on a page, among them `ModelPicker`, `ThinkingLine`, `TypingDots`, `MentionText`, `BudgetStop`, `Legend`, `FormField`, `SignatureEditor`, `AttachmentPreview`, `SideRail`, `FileCard`, `FileThumb`, `PermissionMatrix` and `StatusShape`, and carry the new 21ui logo.
+
 ## 0.18.0
 
 ### Minor Changes
