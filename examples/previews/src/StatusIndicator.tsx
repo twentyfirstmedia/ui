@@ -31,7 +31,7 @@ export default function Preview() {
           <StatusIndicator key={s[0]} status={s[0]} label={s[1]} />
         ))}
       </div>
-      <div className="tf-row" style={{ gap: 16, alignItems: "center" }} aria-label="Status shapes">
+      <div className="tf-row" style={{ gap: 16, alignItems: "center" }}>
         {S.map((s) => (
           <StatusShape key={s[0]} status={s[0]} className={"tf-st-" + s[0]} />
         ))}
