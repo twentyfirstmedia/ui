@@ -2501,5 +2501,22 @@
     "width": 1000,
     "height": 560,
     "components": ["ReelPlayer", "Button"]
+  },
+  {
+    "name": "ContentPlannerScreen",
+    "group": "Pages",
+    "width": 1280,
+    "height": 1000,
+    "components": [
+      "ContentCalendar",
+      "PostPreview",
+      "Drawer",
+      "PageHeader",
+      "Segmented",
+      "KeyValue",
+      "Badge",
+      "Button",
+      "Panel"
+    ]
   }
 ]
