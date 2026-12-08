@@ -1,5 +1,22 @@
 # @twentyfirstmedia/ui-core
 
+## 0.20.0
+
+### Minor Changes
+
+- [#87](https://github.com/twentyfirstmedia/ui/pull/87) [`5ac1f85`](https://github.com/twentyfirstmedia/ui/commit/5ac1f851fd0015b6fadd47b2f69491db35e01416) Thanks [@robintrepte](https://github.com/robintrepte)! - Creator components, follow-ups from an app using them (all optional, defaults unchanged):
+  
+  - `PostCard`: `showCaptionCount` (default true) hides the caption counter in overview grids. With `onOpen` or `href` the whole card opens the post: one button or link stretched over the card (no nested buttons), with the checkbox, links and `actions` clickable above it and the focus ring around the card.
+  - `ReferenceBoard`: `groupLayout="columns"` (with `groupByRole`) puts the role sections side by side in equal, top-aligned columns once the board is about 960px wide (a container query on the board), stacked below that.
+  - `ModelCompare`: `onOpen(resultId)` makes each finished picture a button ("View larger: <model>", new string `enlargeResult`) for a full-screen view; with a before/after slider the area outside the handle opens it.
+  - `PromptField`: `libraryMode="replace"` makes a library entry replace the whole text through the browser's editing, so Ctrl/⌘+Z brings the old text back (new string `promptReplaced`, announced politely).
+
+- [#87](https://github.com/twentyfirstmedia/ui/pull/87) [`5ac1f85`](https://github.com/twentyfirstmedia/ui/commit/5ac1f851fd0015b6fadd47b2f69491db35e01416) Thanks [@robintrepte](https://github.com/robintrepte)! - OverlayEditor and MaskEditor follow-ups (all optional, defaults unchanged):
+  
+  - `OverlayEditor`: the value takes `squash` (0.1–1, default 1) and `tilt` (−90…90°, default 0); `perspective` shows "Squash" and "Tilt" sliders and the preview draws them as `rotate(tilt) scaleY(squash) rotate(−tilt)` on `.tf-overlayed-art` (now a documented, stable class). `showOpacity={false}` hides the opacity slider; the preview then uses `previewOpacity` (default 1). New helper `overlayPerspective`.
+  - `MaskEditor`: `outpaintPresets` (`{ id, label, frame }`, each side a share of the image) replaces the built-in frame presets, and `maxPadding` grows to fit them; `snapToPresets` snaps a dragged side to the nearest preset and makes the arrow keys jump between presets. With either, `onPaddingChange` gets the matching preset id as its second argument, `onSubmit` gets `preset`, and the status line names it. New helpers `framePadding`, `nearestFrame`, `stepFrame`; new type `OutpaintFramePreset`.
+  - New strings `overlaySquash`, `overlayTilt`, `overlayPerspective`, `maskPresetActive` and `maskSnapKeys` in `CREATOR_EDIT_STRINGS`.
+
 ## 0.19.0
 
 ### Minor Changes
