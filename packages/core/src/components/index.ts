@@ -351,4 +351,18 @@ export {
 export { FileBrowser, FilePicker, fileKindOf } from "./files.js";
 export { InvoiceEditor, ImportSuggestions, PeriodLock } from "./finance.js";
 export { PaletteSwatches, AssetCard } from "./brand-studio.js";
+export {
+  MaskEditor,
+  OverlayEditor,
+  JobTray,
+  maskHistory,
+  maskRegion,
+  outpaintPreset,
+  clampPadding,
+  renderMask,
+  clampOverlay,
+  overlayKey,
+  type MaskHistory,
+  type MaskHistoryAction,
+} from "./creator-edit.js";
 export type * from "./types.js";

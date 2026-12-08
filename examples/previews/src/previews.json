@@ -2375,5 +2375,26 @@
       "CommandPalette",
       "AppearanceProvider"
     ]
+  },
+  {
+    "name": "MaskEditor",
+    "group": "Creator",
+    "width": 1100,
+    "height": 980,
+    "components": ["MaskEditor", "Panel"]
+  },
+  {
+    "name": "OverlayEditor",
+    "group": "Creator",
+    "width": 760,
+    "height": 900,
+    "components": ["OverlayEditor", "Panel"]
+  },
+  {
+    "name": "JobTray",
+    "group": "Creator",
+    "width": 720,
+    "height": 720,
+    "components": ["JobTray", "Panel"]
   }
 ]

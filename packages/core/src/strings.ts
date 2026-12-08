@@ -3567,6 +3567,223 @@ export const BRAND_STUDIO_STRINGS: Pick<
   copied: "Copied",
 };
 
+/** Strings of the components in `creator-edit.tsx`. */
+export interface UIStrings {
+  maskMode: string;
+  maskInpaint: string;
+  maskOutpaint: string;
+  maskTools: string;
+  maskBrush: string;
+  maskEraser: string;
+  maskRect: string;
+  maskBrushSize: string;
+  maskPx: (formatted: string) => string;
+  maskUndo: string;
+  maskRedo: string;
+  maskClear: string;
+  maskQuickAreas: string;
+  maskRegions: Record<string, string>;
+  maskFramePresets: string;
+  maskPresets: Record<string, string>;
+  maskResetFrame: string;
+  maskSides: Record<string, string>;
+  maskExtendSide: (side: string, px: string, share: string) => string;
+  maskCanvas: (status: string) => string;
+  maskEmpty: string;
+  maskCoverage: (share: string) => string;
+  maskStrokes: (n: number) => string;
+  maskNoPadding: string;
+  maskNewSize: (width: string, height: string) => string;
+  maskPrompt: string;
+  maskPromptOutpaint: string;
+  maskPromptPlaceholder: string;
+  maskPromptOutpaintPlaceholder: string;
+  maskKeys: string;
+  maskOutpaintKeys: string;
+  maskApply: string;
+  maskCancel: string;
+  maskWorking: string;
+  overlayRole: string;
+  overlayPosition: (x: string, y: string, width: string, degrees: string) => string;
+  overlayKeys: string;
+  overlaySize: string;
+  overlayRotation: string;
+  overlayOpacity: string;
+  overlayDegrees: (formatted: string) => string;
+  overlayConfidence: (share: string) => string;
+  overlayNeedsReview: string;
+  overlayReset: string;
+  overlayApply: string;
+  jobsTitle: string;
+  jobsPill: string;
+  jobsRunning: (n: number, formatted: string) => string;
+  jobsQueued: (n: number, formatted: string) => string;
+  jobsFailed: (n: number, formatted: string) => string;
+  jobsAllDone: string;
+  jobsNone: string;
+  jobsEmpty: string;
+  jobsClearFinished: string;
+  jobStatus: Record<string, string>;
+  jobProgress: (title: string) => string;
+  jobCost: (money: string) => string;
+  jobCostHint: string;
+  jobCancel: (title: string) => string;
+  jobRetry: (title: string) => string;
+  jobDismiss: (title: string) => string;
+  jobDoneSay: (title: string) => string;
+  jobFailedSay: (title: string) => string;
+}
+export const CREATOR_EDIT_STRINGS: Pick<
+  UIStrings,
+  | "maskMode"
+  | "maskInpaint"
+  | "maskOutpaint"
+  | "maskTools"
+  | "maskBrush"
+  | "maskEraser"
+  | "maskRect"
+  | "maskBrushSize"
+  | "maskPx"
+  | "maskUndo"
+  | "maskRedo"
+  | "maskClear"
+  | "maskQuickAreas"
+  | "maskRegions"
+  | "maskFramePresets"
+  | "maskPresets"
+  | "maskResetFrame"
+  | "maskSides"
+  | "maskExtendSide"
+  | "maskCanvas"
+  | "maskEmpty"
+  | "maskCoverage"
+  | "maskStrokes"
+  | "maskNoPadding"
+  | "maskNewSize"
+  | "maskPrompt"
+  | "maskPromptOutpaint"
+  | "maskPromptPlaceholder"
+  | "maskPromptOutpaintPlaceholder"
+  | "maskKeys"
+  | "maskOutpaintKeys"
+  | "maskApply"
+  | "maskCancel"
+  | "maskWorking"
+  | "overlayRole"
+  | "overlayPosition"
+  | "overlayKeys"
+  | "overlaySize"
+  | "overlayRotation"
+  | "overlayOpacity"
+  | "overlayDegrees"
+  | "overlayConfidence"
+  | "overlayNeedsReview"
+  | "overlayReset"
+  | "overlayApply"
+  | "jobsTitle"
+  | "jobsPill"
+  | "jobsRunning"
+  | "jobsQueued"
+  | "jobsFailed"
+  | "jobsAllDone"
+  | "jobsNone"
+  | "jobsEmpty"
+  | "jobsClearFinished"
+  | "jobStatus"
+  | "jobProgress"
+  | "jobCost"
+  | "jobCostHint"
+  | "jobCancel"
+  | "jobRetry"
+  | "jobDismiss"
+  | "jobDoneSay"
+  | "jobFailedSay"
+> = {
+  maskMode: "Edit mode",
+  maskInpaint: "Repaint",
+  maskOutpaint: "Extend frame",
+  maskTools: "Mask tools",
+  maskBrush: "Brush",
+  maskEraser: "Eraser",
+  maskRect: "Rectangle",
+  maskBrushSize: "Brush size",
+  maskPx: (f) => `${f} px`,
+  maskUndo: "Undo",
+  maskRedo: "Redo",
+  maskClear: "Clear mask",
+  maskQuickAreas: "Quick areas",
+  maskRegions: {
+    all: "Whole image",
+    top: "Top half",
+    bottom: "Bottom half",
+    left: "Left half",
+    right: "Right half",
+    center: "Centre",
+  },
+  maskFramePresets: "Frame presets",
+  maskPresets: {
+    "zoom-1.5": "Zoom out 1.5×",
+    "zoom-2": "Zoom out 2×",
+    square: "Square 1:1",
+    portrait: "Feed 4:5",
+    story: "Story 9:16",
+    landscape: "Wide 16:9",
+  },
+  maskResetFrame: "Reset frame",
+  maskSides: { top: "top", right: "right", bottom: "bottom", left: "left" },
+  maskExtendSide: (side, px, share) => `Extend ${side}: ${px} px (${share})`,
+  maskCanvas: (status) => `Mask over the image. ${status}`,
+  maskEmpty: "No mask yet: paint over the part to change, or pick a quick area.",
+  maskCoverage: (share) => `The mask covers about ${share} of the image.`,
+  maskStrokes: (n) => (n === 1 ? "1 stroke in the mask." : `${n} strokes in the mask.`),
+  maskNoPadding: "Drag a side of the frame or pick a preset to extend the image.",
+  maskNewSize: (w, h) => `New size: ${w} × ${h} px.`,
+  maskPrompt: "What should change?",
+  maskPromptOutpaint: "What should fill the new space?",
+  maskPromptPlaceholder: "e.g. a red scarf instead of the blue one",
+  maskPromptOutpaintPlaceholder: "e.g. more of the beach and the evening sky",
+  maskKeys: "B brush · E eraser · R rectangle · [ ] size · ⌘Z undo · ⇧⌘Z redo",
+  maskOutpaintKeys: "Focus a handle and use the arrow keys (Shift for bigger steps).",
+  maskApply: "Apply",
+  maskCancel: "Cancel",
+  maskWorking: "Working…",
+  overlayRole: "Overlay",
+  overlayPosition: (x, y, w, deg) => `centre at ${x} across, ${y} down, ${w} wide, turned ${deg}°`,
+  overlayKeys: "Arrows move · + − size · [ ] turn · Shift for bigger steps",
+  overlaySize: "Size",
+  overlayRotation: "Rotation",
+  overlayOpacity: "Opacity",
+  overlayDegrees: (f) => `${f}°`,
+  overlayConfidence: (share) => `Confidence ${share}`,
+  overlayNeedsReview: "Needs review",
+  overlayReset: "Reset",
+  overlayApply: "Apply",
+  jobsTitle: "Jobs",
+  jobsPill: "Jobs",
+  jobsRunning: (n, f) => (n === 1 ? "1 running" : `${f} running`),
+  jobsQueued: (n, f) => (n === 1 ? "1 queued" : `${f} queued`),
+  jobsFailed: (n, f) => (n === 1 ? "1 failed" : `${f} failed`),
+  jobsAllDone: "All done",
+  jobsNone: "No jobs",
+  jobsEmpty: "Nothing is running. Jobs you start show up here.",
+  jobsClearFinished: "Clear finished",
+  jobStatus: {
+    queued: "Queued",
+    running: "Running",
+    done: "Done",
+    failed: "Failed",
+    cancelled: "Cancelled",
+  },
+  jobProgress: (title) => `Progress of ${title}`,
+  jobCost: (money) => `~${money}`,
+  jobCostHint: "Estimated cost",
+  jobCancel: (title) => `Cancel ${title}`,
+  jobRetry: (title) => `Retry ${title}`,
+  jobDismiss: (title) => `Remove ${title} from the list`,
+  jobDoneSay: (title) => `${title} is done.`,
+  jobFailedSay: (title) => `${title} failed.`,
+};
+
 /** Strings of the components in `site.tsx`. */
 export const SITE_STRINGS: Pick<
   UIStrings,
@@ -4398,6 +4615,7 @@ export const DEFAULT_STRINGS: UIStrings = /* @__PURE__ */ Object.assign(
   SHELL_STRINGS,
   APPEARANCE_STRINGS,
   COMMON_STRINGS,
+  CREATOR_EDIT_STRINGS,
   COORDINATION_STRINGS,
   FRAME_STRINGS,
   APPROVAL_PREVIEWS_STRINGS,
