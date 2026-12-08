@@ -5,7 +5,7 @@ import { PageHead } from "@/components/docs";
 import { knowledge, type KitName } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 
-const LEAD = `${knowledge.patterns.length} complete screens built only from kit components: dashboards, chat, agents, commerce, admin and real estate. Each comes with its full code.`;
+const LEAD = `${knowledge.patterns.length} complete screens built only from kit components: dashboards, mission control for agents, chat, mail, calendar, files, finance, creator studios, commerce, admin, CRM and real estate. Each comes with its full code.`;
 const TINTS: Tint[] = ["sky", "mint", "butter", "lilac", "blush"];
 const icon = (name: string): IconName =>
   /Chat|Agent|Memory|Inbox|Approval/.test(name)

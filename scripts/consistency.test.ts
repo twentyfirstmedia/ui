@@ -46,6 +46,28 @@ describe("examples", () => {
     expect([...new Set(bad)]).toEqual([]);
   });
 
+  it("cover every exported component on a docs page", () => {
+    const index = readFileSync(
+      join(ROOT, "packages", "core", "src", "components", "index.ts"),
+      "utf8",
+    );
+    const exported = new Set<string>();
+    for (const m of index.matchAll(/export\s*\{([^}]*)\}/g))
+      for (const part of (m[1] ?? "").split(",")) {
+        const t = part.trim();
+        if (!t || t.startsWith("type")) continue;
+        const name = t.split(/\s+as\s+/).pop()!;
+        // components only: constants (NAV, DEFAULT_APPEARANCE) are written in capitals
+        if (/^[A-Z][a-z]/.test(name)) exported.add(name);
+      }
+    const previews = JSON.parse(readFileSync(join(dir, "previews.json"), "utf8")) as {
+      name: string;
+      components?: string[];
+    }[];
+    const documented = new Set(previews.flatMap((p) => [p.name, ...(p.components ?? [])]));
+    expect([...exported].filter((n) => !documented.has(n))).toEqual([]);
+  });
+
   it("take radii from tokens (phone mockups keep their device shape)", () => {
     const bad: string[] = [];
     for (const f of files)

@@ -1,6 +1,6 @@
 ---
 title: Icons
-description: "100 icons built into every component, plus a library of about 700 in the same style: passkeys and security, AI, social and brand logos, files, media, commerce, maps and 3D, games and more. Search them below and click one to copy its name."
+description: "100 icons built into every component, plus a library of about 800 in the same style: passkeys and security, AI, creator tools, social and brand logos, files, media, commerce, maps and 3D, games and more. Search them below and click one to copy its name."
 ---
 
 Every icon is a line drawing on a 24px grid with 2px round-capped strokes in `currentColor`, so it takes the colour and size of the text around it, in both kits. Brand logos (`brand…`) are filled.

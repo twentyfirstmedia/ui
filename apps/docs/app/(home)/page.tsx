@@ -77,7 +77,7 @@ const FEATURES: { icon: IconName; tint: Tint; title: string; text: string }[] = 
     icon: "bot",
     tint: "blush",
     title: "Made for AI products",
-    text: "Chat, tool calls, reasoning, agent status and human approvals are first-class components, not afterthoughts.",
+    text: "Chat, tool calls, agent status, approvals that show exactly what runs, a live agent network and creator tools for AI images and posts are first-class components.",
   },
   {
     icon: "lock",
@@ -101,16 +101,17 @@ const GROUP_ICON: Record<string, IconName> = {
   Life: "heart",
   Connectors: "link",
   CRM: "users",
+  Creator: "sparkle",
   Media: "image",
 };
 const TINTS: Tint[] = ["sky", "mint", "butter", "lilac", "blush"];
 const FEATURED = [
   "Dashboard",
+  "MissionControlScreen",
   "AIChatScreen",
+  "CreatorStudioScreen",
   "StorefrontScreen",
-  "BillingScreen",
   "AnalyticsScreen",
-  "AgentBuilderScreen",
 ];
 
 const jsonLd = {
@@ -352,8 +353,8 @@ export default function Landing() {
       </main>
       <footer className="lp-footer">
         <div className="lp-footer-brand">
-          <Logo size={18} className="lp-logo" />
-          <span>Twentyfirst UI</span>
+          <Logo size={20} className="lp-logo" />
+          <span className="tf-sr-only">Twentyfirst UI</span>
           <small>Two React UI kits, one API. MIT licensed. Made by Twentyfirst Media.</small>
         </div>
         <nav aria-label="Docs">

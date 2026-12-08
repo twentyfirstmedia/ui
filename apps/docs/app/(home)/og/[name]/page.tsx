@@ -25,8 +25,8 @@ export default async function OgCard({ params }: { params: Promise<{ name: strin
       <main className="og">
         <div className="og-copy">
           <p className="og-brand">
-            <Logo size={34} className="lp-logo" />
-            Twentyfirst UI
+            <Logo size={44} className="lp-logo" />
+            <span className="tf-sr-only">Twentyfirst UI</span>
           </p>
           <h1>
             {home ? (

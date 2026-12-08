@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, StatusIndicator } from "@twentyfirstmedia/ui-core";
+import { Badge, StatusIndicator, StatusShape } from "@twentyfirstmedia/ui-core";
 import type { Status, Tone } from "@twentyfirstmedia/ui-core";
 
 const S: [Status, string][] = [
@@ -29,6 +29,11 @@ export default function Preview() {
       >
         {S.map((s) => (
           <StatusIndicator key={s[0]} status={s[0]} label={s[1]} />
+        ))}
+      </div>
+      <div className="tf-row" style={{ gap: 16, alignItems: "center" }} aria-label="Status shapes">
+        {S.map((s) => (
+          <StatusShape key={s[0]} status={s[0]} className={"tf-st-" + s[0]} />
         ))}
       </div>
       <div className="tf-row">

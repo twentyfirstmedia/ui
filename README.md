@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://ui.twentyfirst.media">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-white.svg" />
-      <img src=".github/assets/logo-black.svg" alt="Twentyfirst" height="56" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-21ui-white.svg" />
+      <img src=".github/assets/logo-21ui-black.svg" alt="Twentyfirst UI" height="56" />
     </picture>
   </a>
 </p>
@@ -180,7 +180,7 @@ For any other LLM: [`/llms.txt`](https://ui.twentyfirst.media/llms.txt), [`/llms
 | **Charts** | LineChart, AreaChart, BarChart, StackedBarChart, Funnel, Gauge, Heatmap |
 | **Overlays** | Modal, Drawer (sheet on any side), Popover, HoverCard, Menu, Toaster, ConfirmDialog |
 | **AI** | ChatMessage, Composer, ToolCall, Reasoning, AgentCard, ApprovalCard, RunTrace, VoiceMode |
-| **Icons** | 93 built in, plus a library of 803 more: passkeys, AI, social and brand logos (mail, calendar, banks, insurers, smart home, cars, health, golf, media), files, media, commerce, maps and 3D, games |
+| **Icons** | 100 built in, plus a library of 804 more: passkeys, AI, creator tools, social and brand logos (mail, calendar, banks, insurers, smart home, cars, health, golf, media), files, media, commerce, maps and 3D, games |
 | **Commerce** | ProductCard, VariantPicker, OrderSummary, PlanCard, CouponCard |
 | **Admin** | SettingsLayout, TwoFactorSetup, WebhookEndpoint, ExportDialog, ServiceMonitor |
 | **Real estate and media** | ListingCard, MapView, ValuationCard, Gallery, Carousel |
