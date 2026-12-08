@@ -55,6 +55,7 @@ export const GROUP_ORDER = [
   "Life",
   "Connectors",
   "CRM",
+  "Creator",
   "Media",
 ];
 

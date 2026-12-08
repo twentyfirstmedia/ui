@@ -749,6 +749,15 @@ const CATEGORIES: Record<string, string[]> = {
     "layers-2",
     "magnet",
   ],
+  Creator: [
+    "characterSheet=contact-round",
+    "reference=images",
+    "maskBrush=paintbrush",
+    "outpaint=fullscreen",
+    "reel=clapperboard",
+    "story=gallery-vertical-end",
+    "wardrobe=shirt",
+  ],
   Games: [
     "swords",
     "sword",
